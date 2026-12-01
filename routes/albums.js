@@ -63,7 +63,12 @@ function validateAlbumId(id){
  *            application/json:
  *              schema:
  *                type: array
- *                items: { $ref: '#/components/schemas/Album' }
+ *                items:
+ *                  allOf:
+ *                    - $ref: '#/components/schemas/Album'
+ *                    - type: object
+ *                      properties:
+ *                        artist_band_name: { type: string, nullable: true }
  *        400: { $ref: '#/components/responses/BadRequest' }
  *
  */
@@ -97,7 +102,7 @@ router.get('/', async function(req, res, next) {
         // create a variable to assist query
         const where = conditions.length ? `WHERE ${conditions.join( ' AND ')}` : '';
         // variable to hold actual query
-        const sql = `SELECT a.id, a.name, a.genre, a.price, a.artist_band_id FROM albums a ${where} ORDER BY a.name`;
+        const sql = `SELECT a.id, a.name, a.genre, a.price, a.artist_band_id, a.description, a.image_url, ab.name AS artist_band_name FROM albums a LEFT JOIN artist_band ab ON a.artist_band_id = ab.id ${where} ORDER BY a.name`;
         const result = await db.query(sql, values);
         // return the albums if they are found
         return res.status(200).json(result.rows);
@@ -147,7 +152,7 @@ router.get('/:id', async function(req, res, next) {
     // use try-catch block to catch errors in case get query fails
     try {
         // variable for actual query
-        const sql = `SELECT a.id, a.name, a.genre, a.price, ab.id as artist_band_id, ab.name as artist_band_name FROM albums a LEFT JOIN artist_band ab ON a.artist_band_id = ab.id WHERE a.id = $1`;
+        const sql = `SELECT a.id, a.name, a.genre, a.price, a.description, a.image_url, ab.id as artist_band_id, ab.name as artist_band_name FROM albums a LEFT JOIN artist_band ab ON a.artist_band_id = ab.id WHERE a.id = $1`;
         const result = await db.query(sql, [id]);
         // after query is made , check if valid id, but not such row exists
         const album = result.rows[0];

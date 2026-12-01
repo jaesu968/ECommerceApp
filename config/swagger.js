@@ -57,6 +57,8 @@ const options = {
                         genre: { type: 'string', maxLength: 25, nullable: true },
                         price: { type: 'string', example: '18.99'},
                         artist_band_id: { type: 'integer', nullable: true },
+                        description: { type: 'string', nullable: true, example: 'Late-night jazz for easy listening.'},
+                        image_url: { type: 'string', nullable: true, example: '/covers/blue-hour.jpg'},
                     },
                 },
                 ArtistBandInput: {
