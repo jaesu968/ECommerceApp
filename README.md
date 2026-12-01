@@ -17,9 +17,16 @@ Requires Node.js and PostgreSQL.
 - `psql -d PhysicalCDStore -f db/schema.sql`
 - `psql -d PhysicalCDStore -f db/seed.sql`
 
+   **Warning:** `seed.sql` empties the catalog *and* every cart and order, so only run it on a new database.
+
+   **Already have the database from an earlier version?** Don't re-run `schema.sql` or `seed.sql`. Run this instead, which adds the album description and cover image columns without deleting anything:
+
+   `psql -d PhysicalCDStore -1 -v ON_ERROR_STOP=1 -f db/add_album_details.sql`
+
 3. Create your environment file and fill in your own values:
 - `cp .env.example .env`
 - `SESSION_SECRET` can be any long random string. The `DB_*` variables are your PostgreSQL connection details. Never commit .env.
+- `CLIENT_URL` is the address of the React client, which the API allows to call it (CORS). Locally it's `http://localhost:5173`, with no trailing slash.
 
 4. Start the server
 - `npm start` OR
@@ -42,7 +49,7 @@ Requires Node.js 22.13 or later. In a second terminal, from the project root:
 ## Endpoints
 - Auth: `POST /register`, `POST /login`, and `POST /logout`
 - Users: `GET /users/me`, `GET / PUT / DELETE /users/{id}`
-- Albums: `GET / POST /albums`, `GET / PUT / DELETE /albums/{id}`
+- Albums: `GET / POST /albums`, `GET / PUT / DELETE /albums/{id}`. Both `GET` routes return each album's description, cover image path and artist name, and `GET /albums/{id}` also returns its songs.
 - Artists: `GET / POST /artists`, `GET / PUT / DELETE /artists/{id}`
 - Cart: `POST /cart`, `GET /cart/{cartId}`, `POST /cart/{cartId}/items`, `PUT / DELETE /cart/{cartId}/items/{albumId}`, `POST /cart/{cartId}/checkout`
 - Orders: `GET /orders`, `GET /orders/{orderId}`
@@ -60,5 +67,7 @@ Requires Node.js 22.13 or later. In a second terminal, from the project root:
   - `404` means the resource doesn't exist.
   - `400` means the input is invalid.
   - `409` means the request conflicts with existing data, such as a duplicate username or deleting an artist who still has albums.
+- Cover images live in the client: The files are in `client/public/covers/`, and the database stores only their path (such as `/covers/blue-hour.jpg`). The covers are original artwork made for the fictional sample albums.
+- CORS allows only the client: The API accepts browser requests only from the address in `CLIENT_URL`, with credentials enabled so the login cookie can be sent. It never allows every origin (`*`).
 - Passwords are hashed with bcrypt and never returned by the API.
 - Currently Catalog write routes are unauthenticated for demo purposes; a production version would restrict them to admins.
