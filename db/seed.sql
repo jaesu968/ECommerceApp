@@ -1,5 +1,5 @@
 -- Sample catalog data for local development.
--- TRUNCATE ... CASCASE also empties cart_items and order_items, so it wipes every cart and order.
+-- TRUNCATE ... CASCADE also empties cart_items and order_items, so it wipes every cart and order.
 -- Run with: psql -d PhysicalCDStore -f db/seed.sql
 
 TRUNCATE songs, albums, artist_band RESTART IDENTITY CASCADE;
@@ -24,7 +24,7 @@ INSERT INTO albums (name, genre, price, artist_band_id, description, image_url) 
   'Light easy listening music for studying or chilling at home.',
   '/covers/blue-hour.jpg'),
   ('Recuerdos',          'Jazz',       16.75, (SELECT id FROM artist_band WHERE name = 'Ana Vasquez'),
-  'Easy-going spanish lite rock music. Lite use of drums and acoustic guitar is prominent throughout.',
+  'Easy-going spanish light rock music. Light use of drums and acoustic guitar is prominent throughout.',
   '/covers/recuerdos.jpg'),
   ('Tidal Range',        'Electronic', 11.99, (SELECT id FROM artist_band WHERE name = 'Glass Harbor'),
   'Electronic music with some light vocals.',

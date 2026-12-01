@@ -16,7 +16,7 @@ UPDATE albums
 SET description = 'Retrowave inspired indie-pop for those who love the 80s with synths but modernized.', image_url = '/covers/neon-overpass.jpg'
 WHERE name = 'Neon Overpass';
 UPDATE albums
-SET description = 'Easy-going spanish lite rock music. Lite use of drums and acoustic guitar is prominent throughout.', image_url = '/covers/recuerdos.jpg'
+SET description = 'Easy-going spanish light rock music. Light use of drums and acoustic guitar is prominent throughout.', image_url = '/covers/recuerdos.jpg'
 WHERE name = 'Recuerdos';
 UPDATE albums
 SET description = 'Psy-Trance music for the psy-trance fan.', image_url = '/covers/signal-decay.jpg'
