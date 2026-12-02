@@ -67,3 +67,32 @@ footer {
 nav a.active {
   font-weight: 700
 }
+
+/* As many 220px+ columns as fit, so it adjsuted to screen width without media queries */
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 1rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+/* Square covers that fill their card */
+.product-grid img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  display: block;
+}
+
+/* The whole card is clickable. This overrides the main a underline. */
+.product-grid a {
+  display: block;
+  text-decoration: none;
+}
+
+.product-grid a:hover h2, .product-grid a:focus-visible h2 {
+  text-decoration: underline;
+}
+
