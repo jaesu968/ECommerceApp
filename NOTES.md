@@ -7,6 +7,7 @@ Lessons from building the CD Store client (Part Two), including the mistakes tha
 - **"Port already in use" usually means the server is already running** in another terminal.
 - **Nodemon restarts the API whenever watched files change.** Sessions are stored in memory, so every restart logs everyone out. `nodemon --ignore client/` stops client edits from triggering restarts. Nodemon doesn't watch `.env`, so type `rs` after editing it.
 - **ESLint prints nothing when there are no problems.** Seeing only `> eslint .` means it passed.
+- **Run lint from `client/`** with `npm run lint`. Only the client has a lint script, so running it from the root fails with `Missing script: "lint"`. To check one folder: `npx eslint src/api`.
 - **Lint doesn't catch everything.** An empty component file and a route written as `:products` both passed lint and still broke the app.
 - **Git doesn't track empty folders.** They show up once they contain a file.
 - **On GitHub, list items start with `- `.** Lines starting with `**` aren't bullets.
@@ -66,6 +67,29 @@ Lessons from building the CD Store client (Part Two), including the mistakes tha
 - **Keep the client's address in `.env` (`CLIENT_URL`),** because it changes when you deploy. It must match exactly, with no trailing slash.
 - **Some requests get a "preflight" first.** For a `POST` with a JSON body, the browser sends an `OPTIONS` request asking whether that method and header are allowed. The API answers `204` with `Access-Control-Allow-Methods`.
 - **To check in the browser,** paste a `fetch(...)` into the console on the client's page and look at the request's **Response Headers** in the Network tab.
+
+## Calling the API from React
+- **Keep every API call in one place** (`client/src/api/`). Pages call `getAlbums()` and never build URLs, so the address changes in one spot when you deploy.
+- **Only environment variables starting with `VITE_` reach the browser.** Read them with `import.meta.env.VITE_API_URL`, Vite's version of `process.env`.
+- **Restart Vite after editing `client/.env`.** It reads the file only at startup.
+- **Never put secrets in the client's `.env`.** Every `VITE_` value ends up in the JavaScript that browsers download.
+- **`fetch` only throws when the network fails.** A `404` or `500` still counts as success, so check `response.ok` (true for 200–299) and throw your own error.
+- **Read the body before checking `ok`,** so the API's error `message` can go into the error.
+- **`credentials: 'include'` makes the browser send cookies to another origin.** It's needed for login sessions.
+- **Default parameters go in the function's brackets:** `function apiFetch(path, options = {})`. The `{}` is used only when the caller leaves `options` out.
+- **Spread order matters:** in `{ credentials: 'include', ...options }`, anything the caller passes overrides the defaults.
+- **Use named exports for files with several functions** (`export function getAlbum`), and import them with braces: `import { getAlbum } from '../api/albums'`.
+- **A function that only returns a promise doesn't need `async`.**
+
+## JavaScript strings and imports
+- **Quotes are plain text, even around a variable's name.** `'/albums/id'` sends the word `id`. A template literal with backticks inserts the value: `` `/albums/${id}` ``.
+- **Import paths:** `'./client'` means the same folder, `'../api/albums'` means one folder up, and a bare name like `'react-router-dom'` means an installed package. `'/client'` points to the project root, which is wrong here.
+- **Lint's `'x' is defined but never used` can point to a real bug,** such as a parameter that was meant to be used.
+
+## Testing in the browser console
+- **Load your own module in the console:** `const albums = await import('/src/api/albums.js')`. Here the leading `/` is a URL from the site's root.
+- **The browser keeps a module after its first import.** Reload the page (Cmd+R) after editing the file, or the console keeps using the old code.
+- **Test the failures too.** Checking that `getAlbum(99999)` throws `Album not found` shows the `response.ok` check works.
 
 ## HTTP status codes
 - **`304 Not Modified` means success.** Express adds an ETag (a fingerprint of the response). If nothing has changed, it replies `304` with no body and the browser reuses its saved copy. Tick **Disable cache** in DevTools → Network to see a `200` instead.

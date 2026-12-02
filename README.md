@@ -33,13 +33,24 @@ Requires Node.js and PostgreSQL.
 - `npm run dev` (restarts on file changes)
 
 ## Running the client
-The React client (**React, React Router, Vite**) is in `client/`. It is in progress: the pages and navigation are in place but are not connected to the API yet. The design mockups are in `docs/mockups/`.
+The React client (**React, React Router, Vite**) is in `client/`. It is in progress: the pages and navigation are in place, and the functions for calling the API are written, but the pages don't show API data yet. The design mockups are in `docs/mockups/`.
 
-Requires Node.js 22.13 or later. In a second terminal, from the project root:
+Requires Node.js 22.13 or later, and the API running. In a second terminal, from the project root:
 1. `cd client`
 2. `npm install`
-3. `npm run dev`
-4. Open `http://localhost:5173`
+3. `cp .env.example .env`, then set `VITE_API_URL` to the API's address (locally `http://localhost:3000`, with no trailing slash)
+4. `npm run dev`
+5. Open `http://localhost:5173`
+
+Other commands, run from `client/`:
+- `npm run lint` checks the code with ESLint. It prints nothing when there are no problems.
+
+### How the client calls the API
+All API requests go through `client/src/api/`:
+- `client.js` holds the API's address (from `VITE_API_URL`) and sends every request with `credentials: 'include'`, so the login cookie is sent. If the API replies with an error, it throws an `Error` containing the API's message.
+- `albums.js` has `getAlbums()` and `getAlbum(id)`.
+
+Pages call these functions instead of using `fetch` directly, so the API's address is set in one place.
 
 ## Using the API:
 - Interactive docs are at `http://localhost:3000/api-docs`
