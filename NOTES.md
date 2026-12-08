@@ -7,6 +7,11 @@ Lessons from building the CD Store client (Part Two), including the mistakes tha
 - **"Port already in use" usually means the server is already running** in another terminal.
 - **Nodemon restarts the API whenever watched files change.** Sessions are stored in memory, so every restart logs everyone out. `nodemon --ignore client/` stops client edits from triggering restarts. Nodemon doesn't watch `.env`, so type `rs` after editing it.
 - **ESLint prints nothing when there are no problems.** Seeing only `> eslint .` means it passed.
+- **Lint finds mistakes, and a formatter fixes layout.** `eslint --fix` won't reindent code. Prettier (`npm run format`) does, and in VS Code **Shift+Option+F** formats the open file.
+- **Commit a big reformat on its own,** so real changes aren't buried among spacing changes.
+- **Command-line options with full words need two dashes:** `--write`. With one dash, `-write` is read as five one-letter options.
+- **`npm audit fix` applies only safe updates.** Don't use `--force`, which can install major versions that break things. What's left needs a deliberate upgrade.
+- **"Ahead by N commits" means commits haven't been pushed yet.** If it still says so after pushing, run `git status` again, since the message can be from before the push.
 - **Run lint from `client/`** with `npm run lint`. Only the client has a lint script, so running it from the root fails with `Missing script: "lint"`. To check one folder: `npx eslint src/api`.
 - **Lint doesn't catch everything.** An empty component file and a route written as `:products` both passed lint and still broke the app.
 - **Git doesn't track empty folders.** They show up once they contain a file.
@@ -18,6 +23,19 @@ Lessons from building the CD Store client (Part Two), including the mistakes tha
 - **A component returns a single element.** Wrap siblings in a fragment, `<>...</>`.
 - **Call hooks at the top level of a component,** above `return` and never inside an `if` or a loop.
 - **Copy-paste bugs are easy to miss.** Checkout once defined a component named `Cart` but exported `Checkout`, which crashed the app.
+- **`useState` stores a value that redraws the component when it changes:** `const [albums, setAlbums] = useState([])`.
+- **Fetch data in `useEffect`, not in the component's body.** The body runs on every redraw, and setting state there would cause endless fetches.
+- **The dependency array decides when an effect re-runs.** `[]` means once, when the page first appears. `[id]` re-runs when `id` changes, which matters because React Router reuses the same component when you go from `/products/3` to `/products/5`. Lint's `exhaustive-deps` rule warns when one is missing.
+- **The function passed to `useEffect` can't be `async`.** Define an `async` function inside it and call it.
+- **Track three states when loading data:** the data, `loading` (starting as `true`) and `error` (starting as `null`). Return early for loading and errors, so the page never tries to show data that isn't there yet.
+- **`try` / `catch` / `finally`:** `catch` receives the thrown `Error`, and `finally` runs either way, so loading always ends.
+- **Use an `ignore` flag in a cleanup function,** so a request that finishes after the user leaves doesn't set state on a page that's gone.
+- **In development, React runs effects twice** (because of `<StrictMode>`), so two requests in the Network tab are expected.
+- **Show lists with `.map()`, giving each item a unique, stable `key`,** such as the database id. Don't use the array index, which changes when the list is sorted or filtered. Put the `key` on the component in the `.map()`, not inside it.
+- **Props are a component's inputs.** Destructure them in the brackets: `const ProductCard = ({ album }) => ...`.
+- **Show something only if it exists with `&&`:** `{album.image_url && <img ... />}`.
+- **Choose between two things with a ternary:** `{songs.length > 0 ? <ol>...</ol> : <p>No songs yet.</p>}`.
+- **In JSX, a variable inside an attribute needs braces and backticks:** ``to={`/products/${album.id}`}``. With plain quotes, `to="/products/${album.id}"` links to that literal text. Between tags, `<p>${album.price}</p>` is fine, because the `$` is plain text there.
 
 ## React Router
 - **A colon in a path means "match anything here."** `path=":login"` matched every URL, so every page showed Products. Use a colon only for values that change: `products/:id`.
@@ -35,6 +53,20 @@ Lessons from building the CD Store client (Part Two), including the mistakes tha
 - **Sizes need units** (`1rem`), except `0`.
 - **A border needs a width, a style and a color:** `1px solid var(--border)`. A color alone draws nothing, because the default style is `none`.
 - **`list-style: none` removes bullets.** `text-decoration` is for underlines.
+- **In a grid, every direct child gets its own cell.** For "image left, text right", the grid needs exactly two children: the image, and one `<div>` wrapping all the text.
+- **`repeat(auto-fill, minmax(220px, 1fr))` makes as many columns as fit,** so the layout adapts to the screen width without media queries. `auto-fit` collapses empty columns, so two items share the full width.
+- **`aspect-ratio: 1` with `object-fit: cover`** makes square images that fill their box without stretching.
+- **A space in a selector means "inside".** `a :hover` is a hovered element inside a link, while `a:hover` is the hovered link itself.
+- **Each part of a comma-separated selector stands alone,** so each one needs its own prefix: `.grid a:hover h2, .grid a:focus-visible h2`.
+- **Add `:focus-visible` alongside `:hover`,** so keyboard users see the same effect.
+
+## Accessibility and HTML
+- **Give images an `alt` describing them,** such as `` `Cover of ${album.name}` ``.
+- **Use `loading="lazy"` for images below the fold,** such as a grid. Don't use it for the main image at the top of a page.
+- **Headings mark sections,** so don't use one just to make a link bigger. Each page should have one `<h1>`.
+- **Add `role="alert"` to error messages** so screen readers announce them.
+- **Use `<ol>` when order matters** (a track list), and `<ul>` when it doesn't.
+- **Don't leave users on a dead end.** An error page should link somewhere useful. This where I put "Back to albums" link.
 - **DevTools → Styles crosses out invalid CSS.** The **Computed** tab shows what really applied, such as `border-bottom-style: none`.
 
 ## SQL and PostgreSQL
