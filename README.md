@@ -17,22 +17,45 @@ Requires Node.js and PostgreSQL.
 - `psql -d PhysicalCDStore -f db/schema.sql`
 - `psql -d PhysicalCDStore -f db/seed.sql`
 
+   **Warning:** `seed.sql` empties the catalog *and* every cart and order, so only run it on a new database.
+
+   **Already have the database from an earlier version?** Don't re-run `schema.sql` or `seed.sql`. Run this instead, which adds the album description and cover image columns without deleting anything:
+
+   `psql -d PhysicalCDStore -1 -v ON_ERROR_STOP=1 -f db/add_album_details.sql`
+
 3. Create your environment file and fill in your own values:
 - `cp .env.example .env`
 - `SESSION_SECRET` can be any long random string. The `DB_*` variables are your PostgreSQL connection details. Never commit .env.
+- `CLIENT_URL` is the address of the React client, which the API allows to call it (CORS). Locally it's `http://localhost:5173`, with no trailing slash.
 
 4. Start the server
 - `npm start` OR
 - `npm run dev` (restarts on file changes)
 
 ## Running the client
-The React client (**React, React Router, Vite**) is in `client/`. It is in progress: the pages and navigation are in place but are not connected to the API yet. The design mockups are in `docs/mockups/`.
+The React client (**React, React Router, Vite**) is in `client/`. It is in progress. Working so far:
+- **Shop** (`/products`): a grid of every album with its cover, artist, description and price
+- **Album details** (`/products/:id`): one album's cover, details and track list
 
-Requires Node.js 22.13 or later. In a second terminal, from the project root:
+Login, the cart, checkout and order history have placeholder pages for now. The design mockups are in `docs/mockups/`.
+
+Requires Node.js 22.13 or later, and the API running. In a second terminal, from the project root:
 1. `cd client`
 2. `npm install`
-3. `npm run dev`
-4. Open `http://localhost:5173`
+3. `cp .env.example .env`, then set `VITE_API_URL` to the API's address (locally `http://localhost:3000`, with no trailing slash)
+4. `npm run dev`
+5. Open `http://localhost:5173`
+
+Other commands, run from `client/`:
+- `npm run lint` checks the code with ESLint. It prints nothing when there are no problems.
+- `npm run format` formats every file in `src/` with Prettier.
+
+### How the client calls the API
+All API requests go through `client/src/api/`:
+- `client.js` holds the API's address (from `VITE_API_URL`) and sends every request with `credentials: 'include'`, so the login cookie is sent. If the API replies with an error, it throws an `Error` containing the API's message.
+- `albums.js` has `getAlbums()` and `getAlbum(id)`.
+
+Pages call these functions instead of using `fetch` directly, so the API's address is set in one place. Each page that loads data shows a loading message while it waits, and the API's error message if the request fails.
 
 ## Using the API:
 - Interactive docs are at `http://localhost:3000/api-docs`
@@ -42,7 +65,7 @@ Requires Node.js 22.13 or later. In a second terminal, from the project root:
 ## Endpoints
 - Auth: `POST /register`, `POST /login`, and `POST /logout`
 - Users: `GET /users/me`, `GET / PUT / DELETE /users/{id}`
-- Albums: `GET / POST /albums`, `GET / PUT / DELETE /albums/{id}`
+- Albums: `GET / POST /albums`, `GET / PUT / DELETE /albums/{id}`. Both `GET` routes return each album's description, cover image path and artist name, and `GET /albums/{id}` also returns its songs.
 - Artists: `GET / POST /artists`, `GET / PUT / DELETE /artists/{id}`
 - Cart: `POST /cart`, `GET /cart/{cartId}`, `POST /cart/{cartId}/items`, `PUT / DELETE /cart/{cartId}/items/{albumId}`, `POST /cart/{cartId}/checkout`
 - Orders: `GET /orders`, `GET /orders/{orderId}`
@@ -60,5 +83,7 @@ Requires Node.js 22.13 or later. In a second terminal, from the project root:
   - `404` means the resource doesn't exist.
   - `400` means the input is invalid.
   - `409` means the request conflicts with existing data, such as a duplicate username or deleting an artist who still has albums.
+- Cover images live in the client: The files are in `client/public/covers/`, and the database stores only their path (such as `/covers/blue-hour.jpg`). The covers are original artwork made for the fictional sample albums.
+- CORS allows only the client: The API accepts browser requests only from the address in `CLIENT_URL`, with credentials enabled so the login cookie can be sent. It never allows every origin (`*`).
 - Passwords are hashed with bcrypt and never returned by the API.
 - Currently Catalog write routes are unauthenticated for demo purposes; a production version would restrict them to admins.

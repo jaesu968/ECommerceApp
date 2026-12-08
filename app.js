@@ -5,6 +5,7 @@ const logger = require('morgan');
 const dotenv = require('dotenv').config(); // import dotenv
 const swaggerUI = require('swagger-ui-express'); // import swagger
 const swaggerSpec = require('./config/swagger'); // import swagger spec
+const cors = require('cors'); // import cors
 
 
 const indexRouter = require('./routes/index');
@@ -20,6 +21,10 @@ const app = express();
 app.use(logger('dev'));
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
+app.use(cors({
+  origin: process.env.CLIENT_URL,
+  credentials: true
+}));
 
 // setup express session
 app.use(require('express-session')({

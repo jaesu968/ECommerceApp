@@ -30,11 +30,11 @@ beforeAll(async () => {
     createdId = res.body.id;
 })
 
-// after all clear the query and the db connection 
+// after all clear the query and the db connection
 afterAll(async () => {
     await db.query("DELETE FROM albums WHERE name = $1", [newAlbum.name]);
     await db.end();
-}); 
+});
 
 // get requests
 describe('GET request to get albums', () => {
@@ -49,6 +49,18 @@ describe('GET request to get albums', () => {
         expect(response.statusCode).toBe(200);
         expect(response.body.length).toBeGreaterThan(0);
     });
+
+    // Test the get all albums the include description, image and artist_name
+    test('GET /albums, includes description, image, and artist_name', async () => {
+        const response = await request(app).get('/albums');
+        const found = response.body.find(album => album.name === 'Neon Overpass');
+
+        expect(response.statusCode).toBe(200);
+        expect(found).toBeDefined();
+        expect(found.image_url).toBe('/covers/neon-overpass.jpg');
+        expect(found.description).toBe("Retrowave inspired indie-pop for those who love the 80s with synths but modernized.");
+        expect(found.artist_band_name).toBe('The Midnight Signal');
+    })
 
     // test the get route where a specific genre is requested
     test('GET /albums?genre=Rock, returns albums of a specific genre', async () => {
@@ -73,7 +85,7 @@ describe('GET request to get albums', () => {
         expect(response.statusCode).toBe(400);
     });
 
-    // test the get route to get a specific album 
+    // test the get route to get a specific album
     test('GET /albums/:id, returns a specific album', async () => {
         const response = await request(app).get(`/albums/${createdId}`);
         // check for songs array
@@ -84,24 +96,35 @@ describe('GET request to get albums', () => {
         expect(response.body.genre).toBe(newAlbum.genre);
         expect(response.body.price).toBe(newAlbum.price);
         expect(response.body.artist_band_id).toBe(newAlbum.artist_band_id);
-    });  
+    });
 
-    // test the get route to get a specific album with songs 
+    // test the get route to get a specific album with songs
     test('GET /albums/:id, returns a specific album with songs', async () => {
         const seededAlbum = await request(app).get(`/albums/${seededAlbumWithSongsId}`);
         expect(seededAlbum.body.songs.length).toBeGreaterThan(0);
     })
-    // test failure path for when an invalid album id is passed 
+
+    // test the get route to get a specific album with songs, a description and image url
+    test('GET /albums/:id, returns a specific album that includes songs, description and image_url', async () => {
+        const seededAlbum = await request(app).get(`/albums/${seededAlbumWithSongsId}`);
+
+        expect(seededAlbum.statusCode).toBe(200);
+        expect(seededAlbum.body.image_url).toBe('/covers/neon-overpass.jpg');
+        expect(seededAlbum.body.description).toEqual(expect.any(String));
+        expect(seededAlbum.body.artist_band_name).toBe('The Midnight Signal');
+    })
+
+    // test failure path for when an invalid album id is passed
     test('GET /albums/1e3, returns a 400 status code when an invalid album id is passed', async () => {
         const response = await request(app).get('/albums/1e3');
         expect(response.statusCode).toBe(400);
-        
+
     })
-}); 
+});
 
 // Post request to create a new album
 describe('POST request to create a new album', () => {
-    // test creating a new album 
+    // test creating a new album
     test('POST /albums, creates a new album', async () => {
         const response = await request(app).post('/albums').send(newAlbum);
         expect(response.statusCode).toBe(201);
@@ -110,11 +133,11 @@ describe('POST request to create a new album', () => {
         expect(response.body.price).toBe(newAlbum.price);
         expect(response.body.artist_band_id).toBe(newAlbum.artist_band_id);
     });
-    // test where the price is 0 still shows a 201 status code 
+    // test where the price is 0 still shows a 201 status code
     test('POST /albums, creates a new album with a price of 0', async () => {
         const response = await request(app).post('/albums').send({ ...newAlbum, price: 0 });
         expect(response.statusCode).toBe(201);
-    }); 
+    });
     // test where the price is negative and it returns a 400 status code
     test('POST /albums, return a 400 status code if price is negative', async () => {
         const response = await request(app).post('/albums').send({ ...newAlbum, price: -5 });
@@ -125,7 +148,7 @@ describe('POST request to create a new album', () => {
         const response = await request(app).post('/albums').send({ ...newAlbum, name: '' });
         expect(response.statusCode).toBe(400);
     });
-    // test where no genre was provided but still returns 201 status code, guarding again genre.length crash 
+    // test where no genre was provided but still returns 201 status code, guarding again genre.length crash
     test('POST /albums, creates a new album with no genre even if genre is omitted', async () => {
         const { genre, ...noGenre } = newAlbum;
         const response = await request(app).post('/albums').send(noGenre);
@@ -139,9 +162,9 @@ describe('POST request to create a new album', () => {
 });
 
 
-// Put request to update an existing album 
+// Put request to update an existing album
 describe('PUT request to update an existing album', () => {
-    // test updating an existing album successfully 
+    // test updating an existing album successfully
     test('PUT /albums/:id, updates an existing album', async () => {
         const response = await request(app).put(`/albums/${createdId}`).send(newAlbum);
         expect(response.statusCode).toBe(200);
@@ -163,9 +186,9 @@ describe('PUT request to update an existing album', () => {
 
 });
 
-// DELETE request to delete an album 
+// DELETE request to delete an album
 describe('DELETE request to delete an album', () => {
-    // test to see if an album can be deleted succesfully 
+    // test to see if an album can be deleted succesfully
     test('DELETE /albums/:id, deletes an album', async () => {
         const response = await request(app).delete(`/albums/${createdId}`);
         expect(response.statusCode).toBe(200);
@@ -175,7 +198,7 @@ describe('DELETE request to delete an album', () => {
         const response = await request(app).delete('/albums/99999');
         expect(response.statusCode).toBe(404);
     });
-    // test where a seeded album with songs 
+    // test where a seeded album with songs
     test('DELETE /albums/:id, return a 409 status code when trying to delete an album with songs', async () => {
         const response = await request(app).delete(`/albums/${seededAlbumWithSongsId}`);
         expect(response.statusCode).toBe(409);

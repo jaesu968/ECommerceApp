@@ -5,11 +5,10 @@
   --border: #c4c4c4;
   --light: #f0f0f0;
   font-family: system-ui, sans-serif;
-
 }
 
 * {
-  box-sizing: border-box
+  box-sizing: border-box;
 }
 
 body {
@@ -21,7 +20,7 @@ body {
 #root {
   display: flex;
   flex-direction: column;
-  min-height: 100svh
+  min-height: 100svh;
 }
 
 main {
@@ -30,7 +29,7 @@ main {
 }
 
 main a {
-  text-decoration: underline
+  text-decoration: underline;
 }
 
 .header {
@@ -38,7 +37,7 @@ main a {
   gap: 1rem;
   padding: 1rem 3rem;
   align-items: center;
-  border-bottom: 1px solid var(--border)
+  border-bottom: 1px solid var(--border);
 }
 
 .header input {
@@ -65,5 +64,47 @@ footer {
 }
 
 nav a.active {
-  font-weight: 700
+  font-weight: 700;
+}
+
+/* As many 220px+ columns as fit, so it adjsuted to screen width without media queries */
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 1rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+/* Square covers that fill their card */
+.product-grid img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  display: block;
+}
+
+/* The whole card is clickable. This overrides the main a underline. */
+.product-grid a {
+  display: block;
+  text-decoration: none;
+}
+
+.product-grid a:hover h2,
+.product-grid a:focus-visible h2 {
+  text-decoration: underline;
+}
+
+.product-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 2rem;
+}
+
+.product-details img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  display: block;
 }

@@ -1,22 +1,25 @@
-import { createBrowserRouter,
-         createRoutesFromElements,
-         Route,
-         RouterProvider  } from 'react-router-dom'
-import Home from './pages/Home'
-import Layout from './components/Layout'
-import Products from "./pages/Products"
-import ProductDetails from './pages/ProductDetails'
-import Login from './pages/Login'
-import Register from './pages/Register'
-import Cart from './pages/Cart'
-import Checkout from './pages/Checkout'
-import Orders from './pages/Orders'
-import OrderDetails from './pages/OrderDetails'
-import NotFound from './pages/NotFound'
+import {
+  createBrowserRouter,
+  createRoutesFromElements,
+  Route,
+  RouterProvider,
+} from "react-router-dom";
+import Home from "./pages/Home";
+import Layout from "./components/Layout";
+import Products from "./pages/Products";
+import ProductDetails from "./pages/ProductDetails";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+import Cart from "./pages/Cart";
+import Checkout from "./pages/Checkout";
+import Orders from "./pages/Orders";
+import OrderDetails from "./pages/OrderDetails";
+import NotFound from "./pages/NotFound";
 
-  const appRouter = createBrowserRouter(createRoutesFromElements(
+const appRouter = createBrowserRouter(
+  createRoutesFromElements(
     <Route element={<Layout />}>
-      <Route index element={ <Home />}></Route>
+      <Route index element={<Home />}></Route>
       <Route path="products" element={<Products />}></Route>
       <Route path="products/:id" element={<ProductDetails />}></Route>
       <Route path="login" element={<Login />}></Route>
@@ -26,15 +29,12 @@ import NotFound from './pages/NotFound'
       <Route path="orders" element={<Orders />}></Route>
       <Route path="orders/:id" element={<OrderDetails />}></Route>
       <Route path="*" element={<NotFound />}></Route>
-    </Route>
-
-  ))
+    </Route>,
+  ),
+);
 
 function App() {
-
-  return (
-    <RouterProvider router={appRouter} />
-  )
+  return <RouterProvider router={appRouter} />;
 }
 
-export default App
+export default App;
