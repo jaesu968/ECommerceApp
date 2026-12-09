@@ -15,6 +15,7 @@ import Checkout from "./pages/Checkout";
 import Orders from "./pages/Orders";
 import OrderDetails from "./pages/OrderDetails";
 import NotFound from "./pages/NotFound";
+import AuthProvider from "./context/AuthProvider";
 
 const appRouter = createBrowserRouter(
   createRoutesFromElements(
@@ -34,7 +35,11 @@ const appRouter = createBrowserRouter(
 );
 
 function App() {
-  return <RouterProvider router={appRouter} />;
+  return (
+    <AuthProvider>
+      <RouterProvider router={appRouter} />
+    </AuthProvider>
+  );
 }
 
 export default App;
