@@ -16,6 +16,7 @@ import Orders from "./pages/Orders";
 import OrderDetails from "./pages/OrderDetails";
 import NotFound from "./pages/NotFound";
 import AuthProvider from "./context/AuthProvider";
+import RequireAuth from "./components/RequireAuth";
 
 const appRouter = createBrowserRouter(
   createRoutesFromElements(
@@ -25,10 +26,12 @@ const appRouter = createBrowserRouter(
       <Route path="products/:id" element={<ProductDetails />}></Route>
       <Route path="login" element={<Login />}></Route>
       <Route path="register" element={<Register />}></Route>
-      <Route path="cart" element={<Cart />}></Route>
-      <Route path="checkout" element={<Checkout />}></Route>
-      <Route path="orders" element={<Orders />}></Route>
-      <Route path="orders/:id" element={<OrderDetails />}></Route>
+      <Route element={<RequireAuth />}>
+        <Route path="cart" element={<Cart />}></Route>
+        <Route path="checkout" element={<Checkout />}></Route>
+        <Route path="orders" element={<Orders />}></Route>
+        <Route path="orders/:id" element={<OrderDetails />}></Route>
+      </Route>
       <Route path="*" element={<NotFound />}></Route>
     </Route>,
   ),
