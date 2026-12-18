@@ -36,6 +36,13 @@ Lessons from building the CD Store client (Part Two), including the mistakes tha
 - **Show something only if it exists with `&&`:** `{album.image_url && <img ... />}`.
 - **Choose between two things with a ternary:** `{songs.length > 0 ? <ol>...</ol> : <p>No songs yet.</p>}`.
 - **In JSX, a variable inside an attribute needs braces and backticks:** ``to={`/products/${album.id}`}``. With plain quotes, `to="/products/${album.id}"` links to that literal text. Between tags, `<p>${album.price}</p>` is fine, because the `$` is plain text there.
+- **Text between tags is shown exactly as written,** quotes included. `<p>"Loading..."</p>` puts the quote marks on the page. Fixed in `client/src/pages/Register.jsx` and `client/src/components/RequireAuth.jsx`.
+- **Inside JSX's `{ }` you're already writing JavaScript,** so don't add a second pair. `{user && {user.name}}` is a parse error, because the inner `{` starts an object. Fixed in `client/src/components/Header.jsx`.
+- **Hooks only work inside a component or another hook,** never at the top of a file. Code there runs once, when the file is imported, with no component to attach to. Fixed in `client/src/context/AuthContext.js`.
+- **A custom hook's name must start with `use`** (`useAuth`). That's how React and lint recognize it and check the hook rules. Fixed in `client/src/context/AuthContext.js`.
+- **An early `return` must come after every hook call.** Hooks have to run in the same order on every render, so none can be skipped.
+- **A file that contains JSX must end in `.jsx`.** Vite won't parse JSX in a `.js` file. Fixed in `client/src/context/AuthProvider.jsx`.
+- **"Changing an uncontrolled input to be controlled" after a hot update** came from Vite swapping in new code while old inputs stayed on screen. A full reload made it go away. Fixed in `client/src/pages/Login.jsx`.
 
 ## React Router
 - **A colon in a path means "match anything here."** `path=":login"` matched every URL, so every page showed Products. Use a colon only for values that change: `products/:id`.
@@ -45,6 +52,31 @@ Lessons from building the CD Store client (Part Two), including the mistakes tha
 - **Use `Link` or `NavLink`, not `<a href>`.** A plain link reloads the page and wipes React state.
 - **`NavLink` adds an `active` class** to the link for the current page.
 - **Start a link's `to` with a slash** (`/login`). Route `path` values work without one.
+- **Routes nest by going between a `<Route>`'s opening and closing tags,** not inside its `element`. Routes placed inside `element={<Layout>...</Layout>}` were never registered, so those URLs showed Not Found. Fixed in `client/src/App.jsx`.
+- **A layout route without a `path` can guard pages.** `RequireAuth` wraps the account pages and returns `<Navigate>` or `<Outlet />`. It adds nothing to the URL.
+- **`<Navigate to="/login" />` is the component version of `navigate()`.** Rendering it changes the page.
+- **`replace` swaps the current history entry instead of adding one,** so Back doesn't return to a page that just redirects again.
+- **`state` passes data to the next page without putting it in the URL.** The login page reads `location.state?.from?.pathname` to send the user back where they started.
+- **`useNavigate()` takes no arguments.** It only gives you `navigate`. The path and options go in the call: `navigate(from, { replace: true })`. Fixed in `client/src/pages/Login.jsx`.
+- **When a page can redirect in two places, both must agree.** Login's "already logged in" `<Navigate>` once went to `/products` while `navigate(from)` went to `/orders`, and whichever ran last won. Fixed in `client/src/pages/Login.jsx`.
+
+## Sharing state with Context
+- **Context lets any component read a value without passing props** through every level. `createContext(null)` makes it, the provider supplies the value, and `useContext` reads it.
+- **Wrap the provider around `<RouterProvider>`,** so every page, the header and the route guard can use it.
+- **Put a small hook in front of the context** (`useAuth()`), and throw a clear error if it's used outside the provider (when `useContext` returns `null`).
+- **Keep the context and the provider component in separate files.** The `react-refresh` lint rule warns when a file exports a component and something else.
+- **Start `isLoading` as `true`.** For a moment after a reload, `user` is `null` while `/users/me` is checked. Without `isLoading`, the guard sent logged-in users to the login page on every reload.
+- **The context's `login` also calls `setUser`,** so the header updates straight away. Calling the API's `login` directly (as in the console) updates nothing until a reload.
+
+## Forms
+- **A controlled input needs `value` and `onChange` on the input itself.** On the button they did nothing, so every login sent empty strings. Fixed in `client/src/pages/Login.jsx`.
+- **Start text inputs as `""`, not `null`.** An input whose `value` is `null` or `undefined` counts as uncontrolled.
+- **Use `<form onSubmit>` and call `e.preventDefault()` first,** or the browser reloads the page and clears all React state. Pressing Enter in a field submits the form too.
+- **Buttons fire `onClick`, forms fire `onSubmit`.** A button outside a form needs `type="button"` and `onClick`. So remember use `onClick` for buttons by themselves. Fixed in `client/src/components/Header.jsx`.
+- **Disable the button while the request runs and clear the old error first,** so users can't double-submit or see a stale message. Fixed in `client/src/pages/Login.jsx`.
+- **Check things the API never sees, like matching passwords, before sending anything,** and `return` early. Remember no need to store invalid information.
+- **The browser can check input before any request:** `required`, `type="email"`, `minLength`, `maxLength`.
+- **`name || undefined` sends nothing for a blank optional field.** `JSON.stringify` leaves out `undefined` values, so the database stores `NULL` instead of `""`.
 
 ## CSS
 - **Variables are named `--name` and used with `var(--name)`.** `var(#6b6b6b)` is invalid.
@@ -67,6 +99,10 @@ Lessons from building the CD Store client (Part Two), including the mistakes tha
 - **Add `role="alert"` to error messages** so screen readers announce them.
 - **Use `<ol>` when order matters** (a track list), and `<ul>` when it doesn't.
 - **Don't leave users on a dead end.** An error page should link somewhere useful. This where I put "Back to albums" link.
+- **A label's `htmlFor` must match its input's `id` exactly.** The typos `id="passoword"` and `hmtlFor` both passed lint. To test, click each label: the cursor should jump into its input. Fixed in `client/src/pages/Login.jsx` and `client/src/pages/Register.jsx`.
+- **`autoComplete` only accepts keywords from a fixed list** (`name`, `username`, `email`, `current-password`, `new-password`). `"full name"` is ignored. Fixed in `client/src/pages/Register.jsx`.
+- **Use a `<button>` for actions and a link for going to a page.** Logging out sends a `POST`, so it's a button.
+- **A `<ul>` may only contain `<li>` elements directly.** Moving a link into a ternary left it outside its `<li>`. Fixed in `client/src/components/Header.jsx`.
 - **DevTools → Styles crosses out invalid CSS.** The **Computed** tab shows what really applied, such as `border-bottom-style: none`.
 
 ## SQL and PostgreSQL
@@ -82,6 +118,14 @@ Lessons from building the CD Store client (Part Two), including the mistakes tha
 - **`LEFT JOIN` keeps rows with no match,** such as an album with no artist. A plain `JOIN` drops them.
 - **When two joined tables share a column name, prefix every column** (`a.name`, `ab.name`). Use `AS` to rename clashing columns, as in `ab.name AS artist_band_name`.
 - **Files must be saved before running them.** psql reads the file on disk, not the editor.
+- **The values array fills the placeholders in order:** the first item goes into `$1`, the second into `$2`, and so on. With one value too few, Postgres says `bind message supplies 3 parameters, but prepared statement "" requires 4`. Fixed in `routes/auth.js`.
+- **The column list in `INSERT` is what you store. `RETURNING` is what you get back.** `address` belonged in `RETURNING`, because nothing is inserted into it at registration. Fixed in `routes/auth.js`.
+
+## Login with Express and Passport
+- **`req.logIn(user, callback)` starts a session,** so `/register` can log the new user in straight away. Send the response inside the callback, after the session is saved.
+- **Return the same user fields from every auth route** (`/register`, `/login`, `/users/me`), so the client's user object always has the same shape.
+- **Validate an optional field only when it was sent:** `name !== undefined && (typeof name !== 'string' || name.length > 100)`. `&&` runs before `||`, so the brackets matter.
+- **Compare a type with `typeof`.** `name !== 'string'` compares the name itself with the word "string", so it rejected every real name. Fixed in `routes/auth.js`.
 
 ## Swagger docs (`@openapi` comments)
 - **The comments are YAML, and in YAML indentation is the structure.** Start every line with ` * `, indent only with spaces, and line up items in the same list exactly.
@@ -112,16 +156,33 @@ Lessons from building the CD Store client (Part Two), including the mistakes tha
 - **Spread order matters:** in `{ credentials: 'include', ...options }`, anything the caller passes overrides the defaults.
 - **Use named exports for files with several functions** (`export function getAlbum`), and import them with braces: `import { getAlbum } from '../api/albums'`.
 - **A function that only returns a promise doesn't need `async`.**
+- **Sending JSON takes two things:** the header `Content-Type: application/json` and `body: JSON.stringify(data)`. Without them, Express's `req.body` arrives empty. Fixed in `client/src/api/client.js`.
+- **Add that header only when there's a body.** On a `GET` it would cause an unneeded preflight, and `fetch` refuses a `GET` that has a body. Fixed in `client/src/api/client.js`.
+- **Data goes in the body, not the URL,** and the method must be set: `apiFetch("/login", { method: "POST", body: credentials })`. Without `method`, `fetch` sends a `GET`. Fixed in `client/src/api/auth.js`.
+- **An error is an object, so it can carry extra information:** `error.status = response.status`. That's how the client tells a `401` apart from a real failure.
+- **To catch a promise's failure in `try/catch`, `await` it.** `return apiFetch(...)` inside `try` hands back the promise straight away, and the later failure happens outside the `try`. Fixed in `client/src/api/auth.js`.
+- **`catch (error)` needs a name for the error,** or there's nothing to read inside the block. Fixed in `client/src/api/auth.js`.
+- **"Nobody is logged in" is `null`, not `401`.** Any non-zero number is truthy, so `if (user)` would treat `401` as a logged-in user. Fixed in `client/src/api/auth.js`.
 
 ## JavaScript strings and imports
 - **Quotes are plain text, even around a variable's name.** `'/albums/id'` sends the word `id`. A template literal with backticks inserts the value: `` `/albums/${id}` ``.
 - **Import paths:** `'./client'` means the same folder, `'../api/albums'` means one folder up, and a bare name like `'react-router-dom'` means an installed package. `'/client'` points to the project root, which is wrong here.
-- **Lint's `'x' is defined but never used` can point to a real bug,** such as a parameter that was meant to be used.
+- **Lint's `'x' is defined but never used` can point to a real bug,** such as a parameter that was meant to be used. In `register(newUser)`, the body passed `credentials`, a name copied from `login`. Fixed in `client/src/context/AuthProvider.jsx`.
+- **A default import needs a default export.** `import AuthProvider from ...` failed with "does not provide an export named 'default'" while the file only had `export const AuthProvider`. Use braces for named exports, or add `export default`. Fixed in `client/src/App.jsx`.
+- **Rename an import with `as`** when two things share a name: `import { login as apiLogin } from "../api/auth"`.
+- **`{ x }` after `=` builds an object.** `config.body = { JSON.stringify(x) }` is a parse error, and `fetch(url, { config })` passes `{ config: config }`, which `fetch` ignores. Fixed in `client/src/api/client.js`.
+- **`new` creates something from a class.** `new Error("...")` is right, but `throw new error` on an existing error crashes with "error is not a constructor". Throw the variable itself. Fixed in `client/src/api/client.js`.
+- **Optional chaining is `?.`,** a question mark *and* a dot. It gives `undefined` instead of crashing when the left side is missing. A `?` on its own is the ternary operator. Fixed in `client/src/pages/Login.jsx`.
+- **Reading a property that doesn't exist gives `undefined` silently.** `location.state.from.path` (instead of `pathname`) never failed, it just never worked. `console.log` the object to see its real property names. Fixed in `client/src/pages/Login.jsx`.
+- **`a || b` stops at the first truthy value.** `from || navigate("/products")` never navigated when `from` existed. Choose the value with `||`, then use it. Fixed in `client/src/pages/Login.jsx`.
+- **Browsers have global variables, so lint won't flag some missing ones.** `location` without `useLocation()` quietly used `window.location`, which can't be stored in history state. Fixed in `client/src/components/RequireAuth.jsx`.
 
 ## Testing in the browser console
 - **Load your own module in the console:** `const albums = await import('/src/api/albums.js')`. Here the leading `/` is a URL from the site's root.
 - **The browser keeps a module after its first import.** Reload the page (Cmd+R) after editing the file, or the console keeps using the old code.
 - **Test the failures too.** Checking that `getAlbum(99999)` throws `Album not found` shows the `response.ok` check works.
+- **The browser logs a red line for every failed request,** such as `GET .../users/me 401 (Unauthorized)`, even when the code catches it. Check what the function returned, not whether the red line appears.
+- **Check a request's Payload in the Network tab** to see what was really sent. Empty strings there showed the inputs weren't controlled. Fixed in `client/src/pages/Login.jsx`.
 
 ## HTTP status codes
 - **`304 Not Modified` means success.** Express adds an ETag (a fingerprint of the response). If nothing has changed, it replies `304` with no body and the browser reuses its saved copy. Tick **Disable cache** in DevTools → Network to see a `200` instead.
@@ -147,3 +208,10 @@ Lessons from building the CD Store client (Part Two), including the mistakes tha
 - **A test with no `expect` always passes,** so it proves nothing.
 - **Don't copy setup a test file doesn't need.** Every test file that loads the app still needs `afterAll(() => db.end())`, or Jest won't exit.
 - **Run one file:** `npx jest tests/albums.test.js`. Add `-t "word"` to run only tests whose names include that word.
+- **A failing test must fail for the right reason.** Read the message before changing the code. A number as the password got a `400` from a different check, which hid the real failure. Fixed in `tests/auth.test.js`.
+- **The status is on the response, not in the body:** `res.status`. `res.body.status` is `undefined`. Fixed in `tests/auth.test.js`.
+- **Jest stops a test at its first failing `expect`,** so mistakes in later lines stay hidden until the earlier ones pass. Fixed in `tests/auth.test.js`.
+- **When one change breaks many tests, start with the first error message.** One undefined variable in `/register` failed five tests, because the later tests needed the users it should have created. Fixed in `routes/auth.js`.
+- **A test can depend on old behavior.** Once `/register` logged users in, "401 before logging in" needed a client with no cookies, `request(app)`, instead of the shared agent. Fixed in `tests/auth.test.js`.
+- **Keep the test name prefix the cleanup looks for** (`test_`), or rows stay in the database after every run. Fixed in `tests/auth.test.js`.
+- **To test a session, keep one agent:** `const agent = request.agent(app)`, then send every request with it. `request.agent(app).post(...)` throws its cookies away. Fixed in `tests/auth.test.js`.

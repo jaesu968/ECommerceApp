@@ -36,8 +36,11 @@ Requires Node.js and PostgreSQL.
 The React client (**React, React Router, Vite**) is in `client/`. It is in progress. Working so far:
 - **Shop** (`/products`): a grid of every album with its cover, artist, description and price
 - **Album details** (`/products/:id`): one album's cover, details and track list
+- **Create an account** (`/register`): full name - known as name in db (optional), username, email and password, with the password typed twice. A new account is logged in straight away.
+- **Log in** (`/login`): username and password. After logging in, you go back to the page you were trying to visit.
+- **Header**: shows your name and a **Log Out** button when you're logged in, or a **Log In** link when you're not.
 
-Login, the cart, checkout and order history have placeholder pages for now. The design mockups are in `docs/mockups/`.
+The cart, checkout and order history have placeholder pages for now. They need an account: if you're logged out, they send you to the login page. The design mockups are in `docs/mockups/`.
 
 Requires Node.js 22.13 or later, and the API running. In a second terminal, from the project root:
 1. `cd client`
@@ -52,10 +55,16 @@ Other commands, run from `client/`:
 
 ### How the client calls the API
 All API requests go through `client/src/api/`:
-- `client.js` holds the API's address (from `VITE_API_URL`) and sends every request with `credentials: 'include'`, so the login cookie is sent. If the API replies with an error, it throws an `Error` containing the API's message.
+- `client.js` holds the API's address (from `VITE_API_URL`) and sends every request with `credentials: 'include'`, so the login cookie is sent. When a request has a body, it sends it as JSON. If the API replies with an error, it throws an `Error` containing the API's message, with the HTTP status in `error.status`.
 - `albums.js` has `getAlbums()` and `getAlbum(id)`.
+- `auth.js` has `register(user)`, `login(credentials)`, `logout()` and `getCurrentUser()`. `getCurrentUser()` returns `null` when nobody is logged in.
 
 Pages call these functions instead of using `fetch` directly, so the API's address is set in one place. Each page that loads data shows a loading message while it waits, and the API's error message if the request fails.
+
+### How the client knows who is logged in
+- `AuthProvider` (`client/src/context/`) wraps the whole app. When the app starts, it asks the API who is logged in (`GET /users/me`), so a login survives a page reload.
+- Any component can call `useAuth()` to get the current `user`, `isLoading`, and the `login`, `register` and `logout` functions. These call the API and update `user`, so the header changes straight away.
+- `RequireAuth` (`client/src/components/`) wraps the cart, checkout and order pages. It waits until the first check has finished, then shows the page or sends a logged-out visitor to `/login`.
 
 ## Using the API:
 - Interactive docs are at `http://localhost:3000/api-docs`
@@ -63,7 +72,7 @@ Pages call these functions instead of using `fetch` directly, so the API's addre
 2. Checkout uses a fake payment. The test cards are as follows: `4242424242424242` succeeds, while `4000000000000002` fails (declines) giving a 402 error
 
 ## Endpoints
-- Auth: `POST /register`, `POST /login`, and `POST /logout`
+- Auth: `POST /register`, `POST /login`, and `POST /logout`. Registering also logs the new user in. `name` is optional, up to 100 characters. All three user routes (`/register`, `/login`, `GET /users/me`) return the same fields: `id`, `name`, `username`, `email_address` and `address`.
 - Users: `GET /users/me`, `GET / PUT / DELETE /users/{id}`
 - Albums: `GET / POST /albums`, `GET / PUT / DELETE /albums/{id}`. Both `GET` routes return each album's description, cover image path and artist name, and `GET /albums/{id}` also returns its songs.
 - Artists: `GET / POST /artists`, `GET / PUT / DELETE /artists/{id}`
