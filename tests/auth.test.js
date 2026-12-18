@@ -7,6 +7,7 @@ const db = require('../db/pool');
 // "test_" + 13-digit timestamp = 18 chars, inside username's varchar(20).
 const stamp = `test_${Date.now()}`;
 const newUser = {
+  name: 'Test User',
   username: stamp,
   password: 'secret123',
   email_address: `${stamp}@example.com`,
@@ -24,6 +25,7 @@ describe('POST /register', () => {
 
     expect(res.status).toBe(201);
     expect(res.body).toHaveProperty('id');
+    expect(res.body.name).toBe(newUser.name)
     expect(res.body.username).toBe(newUser.username);
     expect(res.body.email_address).toBe(newUser.email_address);
     expect(res.body).not.toHaveProperty('password_hash');
@@ -42,6 +44,16 @@ describe('POST /register', () => {
     const res = await request(app).post('/register').send({ username: 'nopassword' });
     expect(res.status).toBe(400);
   });
+
+  test('rejects a name longer than 100 chars with 400', async () => {
+    const res = await request(app)
+    .post('/register')
+    .send({...newUser,  name: 'a'.repeat(101), username: `${stamp}l`, email_address: `other_a${stamp}@example.com`});
+
+    expect(res.status).toBe(400);
+
+
+  })
 
   test('rejects a username longer than 20 chars with 400', async () => {
     const res = await request(app).post('/register').send({
@@ -77,6 +89,8 @@ describe('POST /login', () => {
       .send({ username: newUser.username, password: newUser.password });
 
     expect(res.status).toBe(200);
+    expect(res.body.name).toBe(newUser.name);
+    expect(res.body).toHaveProperty('address');
     expect(res.body.username).toBe(newUser.username);
     expect(res.body).not.toHaveProperty('password_hash');
   });
@@ -92,7 +106,7 @@ describe('session lifecycle', () => {
   };
 
   beforeAll(async () => {
-    await agent.post('/register').send(sessionUser);
+    await request(app).post('/register').send(sessionUser);
   });
 
   test('GET /users/me is 401 before logging in', async () => {
@@ -128,5 +142,21 @@ describe('session lifecycle', () => {
       .post('/register')
       .send({ username: `n${stamp}`, password: 12345678, email_address: `n_${stamp}@example.com` });
     expect(res.status).toBe(400);
+  });
+
+  // registering logs the user in
+  test('registering logs the user in', async () => {
+    const agent = request.agent(app);
+    const res = await agent
+      .post('/register')
+      .send({ name: `a${stamp}`, username: `${stamp}r`, password: 'secret987', email_address: `a_${stamp}@example.com` });
+
+    expect(res.status).toBe(201);
+
+    const res2 = await agent.get('/users/me')
+
+    expect(res2.status).toBe(200);
+    expect(res2.body.username).toBe(`${stamp}r`)
+
   });
 });

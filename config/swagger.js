@@ -119,6 +119,7 @@ const options = {
                     type: 'object',
                     required: ['username', 'password', 'email_address'],
                     properties: {
+                        name : { type: 'string', maxLength: 100, example: 'John Doe'},
                         username: { type: 'string', maxLength: 20, example: 'johndoe'},
                         password: { type: 'string', format: 'password', example: 'secret123'},
                         email_address: { type: 'string', maxLength: 50, example: 'x@example.com'},
