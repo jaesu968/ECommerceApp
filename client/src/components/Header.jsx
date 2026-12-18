@@ -53,7 +53,7 @@ const Header = () => {
               </li>
             </>
           ) : (
-            <NavLink to="/login">Log In</NavLink>
+            <li><NavLink to="/login">Log In</NavLink></li>
           )}
         </ul>
       </nav>
