@@ -96,7 +96,7 @@ const Register = () => {
             onChange={(e) => setPassword(e.target.value)}
             required
           />
-          <p>"Use at least 8 characters"</p>
+          <p>Use at least 8 characters</p>
         </div>
         <div>
           <label htmlFor="confirm">Confirm password</label>
