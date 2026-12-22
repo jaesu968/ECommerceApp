@@ -94,6 +94,18 @@ describe('POST /login', () => {
     expect(res.body.username).toBe(newUser.username);
     expect(res.body).not.toHaveProperty('password_hash');
   });
+
+  test('rejects password login for an account with no password', async() => {
+    const noPassUser = `${stamp}g`;
+    await db.query(`INSERT INTO customers (username, email_address) VALUES ($1, $2)`,
+       [noPassUser, `${stamp}g@example.com`]
+      );
+    const res = await request(app)
+      .post('/login')
+      .send({ username: noPassUser, password: `secret123` });
+
+      expect(res.status).toBe(401);
+  })
 });
 
 describe('session lifecycle', () => {
