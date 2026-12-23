@@ -2,7 +2,7 @@
 
 A REST API for an online store that sells physical CDs. Customers can register, browse albums and artists, manage a shopping cart, check out with a (simulated) card payment, and view their past orders. A React client is being built on top of it in `client/`.
 
-Built with **Node.js, Express, PostgreSQL, Passport** (session login), **Swagger** (API docs) and **Jest + Supertest** (tests).
+Built with **Node.js, Express, PostgreSQL, Passport** (session login with a password or a Google account), **Swagger** (API docs) and **Jest + Supertest** (tests).
 
 ## Setup
 
@@ -26,7 +26,7 @@ Requires Node.js and PostgreSQL.
    - `cp .env.example .env`. Never commit `.env`.
    - `SESSION_SECRET` can be any long random string. The `DB_*` variables are your PostgreSQL connection details.
    - `CLIENT_URL` is the address of the React client, which the API allows to call it (CORS). Locally it's `http://localhost:5173`, with no trailing slash.
-   - `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` come from an OAuth client ID (type "Web application") in the Google Cloud Console, under APIs & Services → Credentials. `GOOGLE_CALLBACK_URL` must exactly match an authorized redirect URI on that client. Locally it's `http://localhost:3000/auth/google/callback`.
+   - `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` come from an OAuth client ID (type "Web application") in the Google Cloud Console, under APIs & Services → Credentials. `GOOGLE_CALLBACK_URL` must exactly match an authorized redirect URI on that client. Locally it's `http://localhost:3000/auth/google/callback`. While the consent screen is in Testing mode, add each Google account that should sign in under **Test users**.
 
 4. Start the server:
    - `npm start`, or
@@ -38,7 +38,9 @@ Interactive docs are at `http://localhost:3000/api-docs`.
 2. Checkout uses a fake payment. Test card `4242424242424242` succeeds, and `4000000000000002` is declined with a `402` error.
 
 ## Endpoints
-- Auth: `POST /register`, `POST /login` and `POST /logout`. Registering also logs the new user in. `name` is optional, up to 100 characters. All three user routes (`/register`, `/login`, `GET /users/me`) return the same fields: `id`, `name`, `username`, `email_address` and `address`.
+- Auth: `POST /register`, `POST /login` and `POST /logout`. Registering also logs the new user in.
+- Google sign-in: `GET /auth/google` sends the browser to Google. Google sends it back to `GET /auth/google/callback`, which logs the user in and redirects to `CLIENT_URL`, or to `CLIENT_URL/login?error=google` if sign-in was cancelled or failed. Open these in the browser, not from the docs page or `fetch`.
+- Auth fields: `name` is optional, up to 100 characters. All three user routes (`/register`, `/login`, `GET /users/me`) return the same fields: `id`, `name`, `username`, `email_address` and `address`.
 - Users: `GET /users/me`, `GET / PUT / DELETE /users/{id}`
 - Albums: `GET / POST /albums`, `GET / PUT / DELETE /albums/{id}`. Both `GET` routes return each album's description, cover image path and artist name, and `GET /albums/{id}` also returns its songs.
 - Artists: `GET / POST /artists`, `GET / PUT / DELETE /artists/{id}`
@@ -46,7 +48,7 @@ Interactive docs are at `http://localhost:3000/api-docs`.
 - Orders: `GET /orders`, `GET /orders/{orderId}`
 
 ## Testing
-Run `npm test`. The tests need the seeded database, with `add_google_login.sql` applied.
+Run `npm test`. The tests need the seeded database, with `add_google_login.sql` applied, and the `GOOGLE_*` and `CLIENT_URL` values in `.env`. The Google tests check only the redirects, so they never contact Google. Use `npm test` rather than `npx jest`: it runs one test file at a time, because the files share the database.
 
 ## Running the client
 The React client (**React, React Router, Vite**) is in `client/`. It is in progress. Working so far:
@@ -54,6 +56,7 @@ The React client (**React, React Router, Vite**) is in `client/`. It is in progr
 - **Album details** (`/products/:id`): one album's cover, details and track list
 - **Create an account** (`/register`): full name (stored as `name`, optional), username, email and password, with the password typed twice. A new account is logged in straight away.
 - **Log in** (`/login`): username and password. After logging in, you go back to the page you were trying to visit.
+- **Continue with Google** (on `/login`): signs in with a Google account, creating a customer on the first visit. If sign-in is cancelled, the login page says so. A Google login always lands on the home page, because the page you came from is lost during the trip to Google.
 - **Header**: shows your name and a **Log Out** button when you're logged in, or a **Log In** link when you're not.
 
 The cart, checkout and order history have placeholder pages for now. They need an account: if you're logged out, they send you to the login page. The design mockups are in `docs/mockups/`.
@@ -73,7 +76,7 @@ Other commands, run from `client/`:
 All API requests go through `client/src/api/`:
 - `client.js` holds the API's address (from `VITE_API_URL`) and sends every request with `credentials: 'include'`, so the login cookie is sent. When a request has a body, it sends it as JSON. If the API replies with an error, it throws an `Error` containing the API's message, with the HTTP status in `error.status`.
 - `albums.js` has `getAlbums()` and `getAlbum(id)`.
-- `auth.js` has `register(user)`, `login(credentials)`, `logout()` and `getCurrentUser()`. `getCurrentUser()` returns `null` when nobody is logged in.
+- `auth.js` has `register(user)`, `login(credentials)`, `logout()` and `getCurrentUser()`. `getCurrentUser()` returns `null` when nobody is logged in. It also exports `GOOGLE_LOGIN_URL`, the address the "Continue with Google" link points to.
 
 Pages call these functions instead of using `fetch` directly, so the API's address is set in one place. Each page that loads data shows a loading message while it waits, and the API's error message if the request fails.
 
@@ -95,5 +98,5 @@ Pages call these functions instead of using `fetch` directly, so the API's addre
 - **Cover images live in the client:** the files are in `client/public/covers/`, and the database stores only their path (such as `/covers/blue-hour.jpg`). The covers are original artwork made for the fictional sample albums.
 - **CORS allows only the client:** the API accepts browser requests only from the address in `CLIENT_URL`, with credentials enabled so the login cookie can be sent. It never allows every origin (`*`).
 - **Passwords are hashed with bcrypt** and never returned by the API.
-- **Google accounts (in progress):** a customer who signs in with Google has no password, so password login is refused for that account. The first Google sign-in links to an existing account with the same email, if that account isn't linked to Google yet. Otherwise it creates a new customer with a generated username (the email's first part plus 5 random digits). The Google sign-in routes aren't built yet.
+- **Google accounts:** a customer who signs in with Google has no password, so password login is refused for that account. The first Google sign-in links to an existing account with the same email, if that account isn't linked to Google yet. Otherwise it creates a new customer with a generated username (the email's first part plus 5 random digits). After that, the customer is found by their Google id, and the session works the same as a password login.
 - **Catalog write routes are unauthenticated** for demo purposes. A production version would restrict them to admins.

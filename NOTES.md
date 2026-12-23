@@ -28,6 +28,7 @@ Lessons from Part Two of the CD Store project (the React client, and the API cha
 - **Import paths:** `'./client'` means the same folder, `'../api/albums'` means one folder up, and a bare name like `'react-router-dom'` means an installed package. `'/client'` points to the project root, which is wrong here.
 - **Lint's `'x' is defined but never used` can point to a real bug,** such as a parameter that was meant to be used. In `register(newUser)`, the body passed `credentials`, a name copied from `login`. Fixed in `client/src/context/AuthProvider.jsx`.
 - **A default import needs a default export.** `import AuthProvider from ...` failed with "does not provide an export named 'default'" while the file only had `export const AuthProvider`. Use braces for named exports, or add `export default`. Fixed in `client/src/App.jsx`.
+- **A blank page usually means a JavaScript error while the files load.** Open the browser console first. Importing `GOOGLE_LOGIN_URL` from `api/client` instead of `api/auth` ("does not provide an export named...") stopped the whole app from running, and lint didn't catch it. Fixed in `client/src/pages/Login.jsx`.
 - **Rename an import with `as`** when two things share a name: `import { login as apiLogin } from "../api/auth"`.
 - **`{ x }` after `=` builds an object.** `config.body = { JSON.stringify(x) }` is a parse error, and `fetch(url, { config })` passes `{ config: config }`, which `fetch` ignores. Fixed in `client/src/api/client.js`.
 - **`new` creates something from a class.** `new Error("...")` is right, but `throw new error` on an existing error crashes with "error is not a constructor". Throw the variable itself. Fixed in `client/src/api/client.js`.
@@ -59,6 +60,7 @@ Lessons from Part Two of the CD Store project (the React client, and the API cha
 - **Inside JSX's `{ }` you're already writing JavaScript,** so don't add a second pair. `{user && {user.name}}` is a parse error, because the inner `{` starts an object. Fixed in `client/src/components/Header.jsx`.
 - **Hooks only work inside a component or another hook,** never at the top of a file. Code there runs once, when the file is imported, with no component to attach to. Fixed in `client/src/context/AuthContext.js`.
 - **A custom hook's name must start with `use`** (`useAuth`). That's how React and lint recognize it and check the hook rules. Fixed in `client/src/context/AuthContext.js`.
+- **`useState` can start from a value worked out on the first render,** such as an error message when the URL has `?error=google`. Whatever it reads must be declared above it, so `useSearchParams()` comes before that `useState`. Fixed in `client/src/pages/Login.jsx`.
 - **An early `return` must come after every hook call.** Hooks have to run in the same order on every render, so none can be skipped.
 - **A file that contains JSX must end in `.jsx`.** Vite won't parse JSX in a `.js` file. Fixed in `client/src/context/AuthProvider.jsx`.
 - **"Changing an uncontrolled input to be controlled" after a hot update** came from Vite swapping in new code while old inputs stayed on screen. A full reload made it go away. Fixed in `client/src/pages/Login.jsx`.
@@ -69,6 +71,8 @@ Lessons from Part Two of the CD Store project (the React client, and the API cha
 - **A layout route has no `path`** and renders `<Outlet />` where each page appears. The header and footer are written only once.
 - **Create the router outside the component,** so it isn't rebuilt on every render.
 - **Use `Link` or `NavLink`, not `<a href>`.** A plain link reloads the page and wipes React state.
+- **Except when the link leaves the app.** "Continue with Google" is a plain `<a href>` to the API, because `Link` only moves between the app's own routes. The page reloads when Google sends the user back anyway. See `client/src/pages/Login.jsx`.
+- **`useSearchParams()` reads the `?key=value` part of the URL.** `searchParams.get("error")` gives `"google"` on `/login?error=google` and `null` otherwise. See `client/src/pages/Login.jsx`.
 - **`NavLink` adds an `active` class** to the link for the current page.
 - **Start a link's `to` with a slash** (`/login`). Route `path` values work without one.
 - **Routes nest by going between a `<Route>`'s opening and closing tags,** not inside its `element`. Routes placed inside `element={<Layout>...</Layout>}` were never registered, so those URLs showed Not Found. Fixed in `client/src/App.jsx`.
@@ -121,6 +125,7 @@ Lessons from Part Two of the CD Store project (the React client, and the API cha
 - **A label's `htmlFor` must match its input's `id` exactly.** The typos `id="passoword"` and `hmtlFor` both passed lint. To test, click each label: the cursor should jump into its input. Fixed in `client/src/pages/Login.jsx` and `client/src/pages/Register.jsx`.
 - **`autoComplete` only accepts keywords from a fixed list** (`name`, `username`, `email`, `current-password`, `new-password`). `"full name"` is ignored. Fixed in `client/src/pages/Register.jsx`.
 - **Use a `<button>` for actions and a link for going to a page.** Logging out sends a `POST`, so it's a button.
+- **Don't put a link inside a `<button>`.** One clickable element inside another is invalid HTML, and keyboard users get two Tab stops for one action. Style the link to look like a button instead. Fixed in `client/src/pages/Login.jsx`.
 - **A `<ul>` may only contain `<li>` elements directly.** Moving a link into a ternary left it outside its `<li>`. Fixed in `client/src/components/Header.jsx`.
 - **DevTools → Styles crosses out invalid CSS.** The **Computed** tab shows what really applied, such as `border-bottom-style: none`.
 
@@ -179,6 +184,14 @@ Lessons from Part Two of the CD Store project (the React client, and the API cha
 - **A generated username can clash, so retry.** `makeUsername` adds 5 random digits. The loop retries only when the error is `23505` on `customers_username_key`. Every other error is thrown, so real problems still show up.
 - **`padStart(5, '0')` keeps random numbers the same length:** `42` becomes `00042`.
 - **`profile.emails?.[0]?.value` reads into an array that might be missing.** `?.[0]` is optional chaining for an index.
+- **Sign-in is a chain of full-page redirects, not a `fetch`:** client → `GET /auth/google` → Google's screen → `GET /auth/google/callback` → back to the client. Google's screen must fill the tab, and the API can only send the user back by redirecting. See `routes/auth.js` (both routes) and `client/src/api/auth.js` (`GOOGLE_LOGIN_URL`).
+- **Ask for the `email` scope.** Without `scope: ['profile', 'email']`, `profile.emails` is missing and `findOrCreateGoogleUser` throws. See `routes/auth.js`.
+- **The Google strategy's verify function takes four parameters,** `(accessToken, refreshToken, profile, done)`, even though only `profile` and `done` are used. Passport passes them by position. See `config/passport.js`.
+- **`passport.authenticate()` returns a middleware; it doesn't run anything.** Written on its own line inside a route, it was thrown away and every callback redirected home. Pass it to the route as a handler, then add the next handler after a comma: `router.get(path, passport.authenticate(...), (req, res) => ...)`. Fixed in `routes/auth.js`.
+- **A function passed inside `authenticate(...)` is a custom callback,** called as `(err, user, info)`. It replaces the automatic login and redirects, which is why `/login` needs its own `req.logIn`. Moving the redirect there left the request with no response. Fixed in `routes/auth.js`.
+- **On success, `authenticate` logs the user in itself.** No `req.logIn` is needed in the callback route, and on failure it goes to `failureRedirect`. See `routes/auth.js`.
+- **The client needs no extra code after a Google login.** The page reloads, `AuthProvider` asks `GET /users/me` as it always does, and the header shows the user. See `client/src/context/AuthProvider.jsx`.
+- **The OAuth consent screen starts in Testing mode.** Only accounts listed under Test users can sign in, and the callback URL must match the authorized redirect URI exactly. Set up in Google Cloud, with the values in `.env`.
 - **The client secret lives only in `.env`.** `.env.example` lists the variable names with placeholder values, so the repo shows what's needed without the secret.
 
 ## SQL and PostgreSQL
@@ -193,6 +206,7 @@ Lessons from Part Two of the CD Store project (the React client, and the API cha
 - **Clauses go in a fixed order:** `SELECT`, `FROM`, `JOIN ... ON`, `WHERE`, `ORDER BY`.
 - **`LEFT JOIN` keeps rows with no match,** such as an album with no artist. A plain `JOIN` drops them.
 - **When two joined tables share a column name, prefix every column** (`a.name`, `ab.name`). Use `AS` to rename clashing columns, as in `ab.name AS artist_band_name`.
+- **SQL runs inside psql, not in zsh.** `psql -d PhysicalCDStore` opens it, every statement ends with `;`, and `\q` quits. A prompt ending in `-#` means psql is still waiting for the `;`. For a single query: `psql -d PhysicalCDStore -c "SELECT ...;"`.
 - **Files must be saved before running them.** psql reads the file on disk, not the editor.
 - **The values array fills the placeholders in order:** the first item goes into `$1`, the second into `$2`, and so on. With one value too few, Postgres says `bind message supplies 3 parameters, but prepared statement "" requires 4`. Fixed in `routes/auth.js`.
 - **The column list in `INSERT` is what you store. `RETURNING` is what you get back.** `address` belonged in `RETURNING`, because nothing is inserted into it at registration. Fixed in `routes/auth.js`.
@@ -329,5 +343,8 @@ CREATE TABLE "customers" (
 - **When one change breaks many tests, start with the first error message.** One undefined variable in `/register` failed five tests, because the later tests needed the users it should have created. Fixed in `routes/auth.js`.
 - **A test can depend on old behavior.** Once `/register` logged users in, "401 before logging in" needed a client with no cookies, `request(app)`, instead of the shared agent. Fixed in `tests/auth.test.js`.
 - **Keep the test name prefix the cleanup looks for** (`test_`), or rows stay in the database after every run. Fixed in `tests/auth.test.js`.
+- **A route that never responds shows up as a test timeout** (`Exceeded timeout of 5000 ms`), not as an error. It can also fail other test files: the stuck file's cleanup ran late and deleted users the cart tests were still using. Seen in `tests/auth.test.js`, fixed in `routes/auth.js`.
+- **Use `npm test`, not `npx jest`.** The script adds `--runInBand`, which runs one test file at a time. The test files share one database, so running them in parallel can make them break each other. See `package.json`.
+- **OAuth can be tested without Google.** `GET /auth/google` should answer `302` to `accounts.google.com`, and `GET /auth/google/callback?error=access_denied` (what Google sends after Cancel) should redirect to `/login?error=google`. See `tests/auth.test.js`.
 - **A helper can be tested without the app.** `require` it and call it straight away, as `tests/googleUser.test.js` does with `findOrCreateGoogleUser`. Then check the database directly with `db.query` for things the function doesn't return, such as `google_id`.
 - **To test a session, keep one agent:** `const agent = request.agent(app)`, then send every request with it. `request.agent(app).post(...)` throws its cookies away. Fixed in `tests/auth.test.js`.
