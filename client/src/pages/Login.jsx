@@ -1,13 +1,25 @@
 // import CSS here
-import { Link, useNavigate, useLocation, Navigate } from "react-router-dom";
+import {
+  Link,
+  useNavigate,
+  useLocation,
+  Navigate,
+  useSearchParams,
+} from "react-router-dom";
 import { useState } from "react";
 import { useAuth } from "../context/AuthContext";
+import { GOOGLE_LOGIN_URL } from "../api/auth";
 
 const Login = () => {
   // initialize four states with useState (username, password, error, submitting)
+  const [searchParams] = useSearchParams();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState(null);
+  const [error, setError] = useState(
+    searchParams.get("error") === "google"
+      ? "Google sign-in was cancelled or failed"
+      : null,
+  );
   const [submitting, setSubmitting] = useState(false);
   const { user, login } = useAuth();
   const navigate = useNavigate();
@@ -67,6 +79,8 @@ const Login = () => {
             {submitting ? "Logging in..." : "Log in"}
           </button>
         </form>
+        <p>OR</p>
+        <a href={GOOGLE_LOGIN_URL}>Continue with Google</a>
       </div>
     );
   }

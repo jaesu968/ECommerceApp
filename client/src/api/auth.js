@@ -1,5 +1,7 @@
 // get auth from apiFetch
-import { apiFetch } from "./client";
+import { apiFetch, BASE } from "./client";
+
+export const GOOGLE_LOGIN_URL = `${BASE}/auth/google`;
 
 export function register(user) {
   return apiFetch("/register", {
