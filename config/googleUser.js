@@ -19,7 +19,8 @@ async function findOrCreateGoogleUser(profile) {
         throw new Error('Google account has no email');
     }
     // is the same email ??
-    const sameEmail = await db.query(`UPDATE customers SET google_id = $1 WHERE email_address = $2 RETURNING ${FIELDS}`,
+    const sameEmail = await db.query(`UPDATE customers SET google_id = $1 WHERE email_address = $2 AND google_id IS NULL
+         RETURNING ${FIELDS}`,
         [profile.id, email]
     )
     // if this returns a row , return that row
