@@ -26,11 +26,51 @@ Requires Node.js and PostgreSQL.
    - `cp .env.example .env`. Never commit `.env`.
    - `SESSION_SECRET` can be any long random string. The `DB_*` variables are your PostgreSQL connection details.
    - `CLIENT_URL` is the address of the React client, which the API allows to call it (CORS). Locally it's `http://localhost:5173`, with no trailing slash.
-   - `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` come from an OAuth client ID (type "Web application") in the Google Cloud Console, under APIs & Services → Credentials. `GOOGLE_CALLBACK_URL` must exactly match an authorized redirect URI on that client. Locally it's `http://localhost:3000/auth/google/callback`. While the consent screen is in Testing mode, add each Google account that should sign in under **Test users**.
+   - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `GOOGLE_CALLBACK_URL` are for Google sign-in. See [Setting up Google sign-in](#setting-up-google-sign-in) below for how to get them. The server won't start without `GOOGLE_CLIENT_ID` (it stops with `OAuth2Strategy requires a clientID option`), so set up Google first, or put any placeholder there for now if you only need the rest of the API.
 
 4. Start the server:
    - `npm start`, or
    - `npm run dev` (restarts on file changes)
+
+### Setting up Google sign-in
+"Continue with Google" needs your own Google Cloud project, which tells Google which app is asking and where to send users back. It's free, and no billing account is needed. Google changes the console's layout from time to time, so the menu names below may differ slightly.
+
+**Tip: if you can't find an option, use the search bar** at the top of the console. Searching for **APIs & Services** gets you back to the right area from anywhere, and searching for a page by name (such as **OAuth consent screen** or **Credentials**) usually takes you straight to it.
+
+1. **Create a project.** Go to [console.cloud.google.com](https://console.cloud.google.com) and sign in with your Google account. Open the project picker at the top of the page, choose **New project**, give it a name (such as `CD Store`) and click **Create**. Make sure the new project is selected in the picker before going on.
+
+2. **Set up the consent screen.** This is the page users see when Google asks "Allow CD Store to see your name and email?". Open the menu (☰) → **APIs & Services** → **OAuth consent screen**. In newer versions of the console this opens the **Google Auth Platform**; click **Get started**.
+   - **App name:** for example `CD Store`. **User support email:** your own email.
+   - **Audience:** choose **External**. (**Internal** is only for Google Workspace organizations.)
+   - **Contact information:** your own email again.
+   - Agree to the policy and click **Create**.
+
+3. **Add yourself as a test user.** A new app starts in **Testing** mode, where only the accounts you list can sign in. Everyone else sees "Access blocked". Go to **Audience** (in older consoles, the consent screen's **Test users** section), click **Add users** and enter the Google account(s) you'll sign in with. You can add up to 100.
+
+4. **Create the OAuth client.** Go to **Clients** (in older consoles, **APIs & Services** → **Credentials** → **Create credentials** → **OAuth client ID**) and click **Create client**.
+   - **Application type:** Web application. **Name:** anything, such as `CD Store local`.
+   - **Authorized redirect URIs:** click **Add URI** and enter `http://localhost:3000/auth/google/callback`. It must match `GOOGLE_CALLBACK_URL` exactly: `http`, not `https`, port `3000` (the API, not the client), and no trailing slash.
+   - **Authorized JavaScript origins** can stay empty, because the sign-in runs on the server.
+   - Click **Create**.
+
+5. **Copy the credentials into `.env`.** Google shows a **Client ID** (ending in `.apps.googleusercontent.com`) and a **Client secret**:
+   ```
+   GOOGLE_CLIENT_ID=<your client id>
+   GOOGLE_CLIENT_SECRET=<your client secret>
+   GOOGLE_CALLBACK_URL=http://localhost:3000/auth/google/callback
+   ```
+   Keep the secret private. It only goes in `.env`, never in the client or in Git. Newer consoles show the secret only once when the client is created, so copy it straight away. If you lose it, add a new secret on the client's page.
+
+6. **Restart the API.** It reads `.env` only at startup, and nodemon doesn't watch `.env`, so type `rs` in its terminal (or stop and start it).
+
+7. **Try it.** With the API and the client both running, click **Continue with Google** on `http://localhost:5173/login`, or open `http://localhost:3000/auth/google`. After signing in you should be back on the client, logged in.
+
+**If Google shows an error page,** read its message:
+- `redirect_uri_mismatch`: the redirect URI in step 4 and `GOOGLE_CALLBACK_URL` aren't exactly the same. Changes in the console can take a few minutes to apply.
+- **Access blocked** or **app has not completed the Google verification process**: the account you used isn't a test user (step 3).
+- `invalid_client` or `OAuth client was not found`: `GOOGLE_CLIENT_ID` or `GOOGLE_CLIENT_SECRET` is wrong, or the API wasn't restarted after editing `.env`.
+
+**When you deploy,** add the deployed callback (such as `https://your-api.onrender.com/auth/google/callback`) as another redirect URI on the same client, and set `GOOGLE_CALLBACK_URL` to it on the server. To let anyone sign in, not just test users, publish the app under **Audience** → **Publish app**. Apps that ask only for name and email don't usually need Google's review.
 
 ## Using the API
 Interactive docs are at `http://localhost:3000/api-docs`.
