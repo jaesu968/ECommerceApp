@@ -148,6 +148,14 @@ router.post('/logout', (req, res, next) => {
     });
 });
 
+router.get('/auth/google',
+    passport.authenticate('google', { scope: ['profile', 'email']})); 
+
+router.get('/auth/google/callback',
+    passport.authenticate('google', { failureRedirect:
+        `${process.env.CLIENT_URL}/login?error=google`
+    }), (req,res) => res.redirect(process.env.CLIENT_URL));
+
 
 
 module.exports = router;

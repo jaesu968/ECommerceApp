@@ -1,8 +1,11 @@
-// this will set up the passport local strategy
+// this will set up the passport local strategy and google strategy
 const passport = require('passport');
 const LocalStrategy = require('passport-local').Strategy;
 const bcrypt = require('bcrypt');
 const db = require('../db/pool');
+const GoogleStrategy = require('passport-google-oauth20').Strategy;
+const { findOrCreateGoogleUser } = require('./googleUser');
+
 
 // set up the local strategy
 passport.use(new LocalStrategy(async (username, password, done) => {
@@ -31,6 +34,24 @@ passport.use(new LocalStrategy(async (username, password, done) => {
         return done(error);
     }
 }));
+
+// Set up strategy for Google login
+passport.use(new GoogleStrategy({
+    clientID: process.env.GOOGLE_CLIENT_ID,
+    clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+    callbackURL: process.env.GOOGLE_CALLBACK_URL
+},
+async (accessToken, refreshToken, profile, done) => {
+    try{
+        const user = await findOrCreateGoogleUser(profile);
+
+        return done(null, user)
+    } catch (error){
+        // if there is an error , return done(error) for callback
+        return done(error);
+    }
+
+}))
 
 // Serialize the user to enable persisting the session
 passport.serializeUser((user, done) => {

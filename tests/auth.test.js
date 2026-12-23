@@ -172,3 +172,21 @@ describe('session lifecycle', () => {
 
   });
 });
+
+describe('Google login', () => {
+
+  test('GET /auth/google sends the browser to Google', async () => {
+    const res = await request(app).get('/auth/google');
+
+    expect(res.status).toBe(302);
+    expect(res.headers.location).toMatch(/accounts\.google\.com/);
+    expect(res.headers.location).toContain(process.env.GOOGLE_CLIENT_ID);
+  });
+
+  test('A refused sign-in goes back to the login page', async () => {
+    const res = await request(app).get('/auth/google/callback?error=access_denied');
+
+    expect(res.status).toBe(302);
+    expect(res.headers.location).toBe(`${process.env.CLIENT_URL}/login?error=google`)
+  })
+})
