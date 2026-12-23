@@ -148,9 +148,25 @@ router.post('/logout', (req, res, next) => {
     });
 });
 
-router.get('/auth/google',
-    passport.authenticate('google', { scope: ['profile', 'email']})); 
+// Google Login
+// Sign-in is a chain of full-page redirects, not a fetch:
+//   client link -> GET /auth/google -> Google's sign-in screen
+//   -> GET /auth/google/callback -> back to the client (CLIENT_URL)
+// Tested in tests/auth.test.js ('Google login').
 
+// Step 1: send the browser to Google.
+// passport.authenticate() returns a middleware, so it is passed straight in as the handler.
+// 'email' is needed, or profile.emails is missing and findOrCreateGoogleUser throws.
+router.get('/auth/google',
+    passport.authenticate('google', { scope: ['profile', 'email']}));
+
+// Step 2: Google sends the browser back here.
+// Two handlers, run in order:
+//   1. authenticate: on success it logs the user in (no req.logIn needed) and calls next();
+//      on failure or Cancel (Google adds ?error=access_denied) it redirects to failureRedirect.
+//   2. only runs on success: send the user back to the client, now logged in.
+// Don't put the second handler inside authenticate(...): there it becomes a custom callback
+// called as (err, user, info), and the request never gets a response.
 router.get('/auth/google/callback',
     passport.authenticate('google', { failureRedirect:
         `${process.env.CLIENT_URL}/login?error=google`

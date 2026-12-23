@@ -35,16 +35,24 @@ passport.use(new LocalStrategy(async (username, password, done) => {
     }
 }));
 
-// Set up strategy for Google login
+// Set up strategy for Google login.
+// The values come from the OAuth client in Google Cloud, kept in .env.
+// .env is loaded at the top of app.js, before this file is required, so process.env is ready.
+// GOOGLE_CALLBACK_URL must match an authorized redirect URI in Google Cloud exactly.
 passport.use(new GoogleStrategy({
     clientID: process.env.GOOGLE_CLIENT_ID,
     clientSecret: process.env.GOOGLE_CLIENT_SECRET,
     callbackURL: process.env.GOOGLE_CALLBACK_URL
 },
+// The verify function: runs after Google sends the user back to /auth/google/callback.
+// Passport passes these four by position, so all four must be listed,
+// even though only profile (who they are) and done (the answer) are used.
 async (accessToken, refreshToken, profile, done) => {
     try{
+        // always returns a customer or throws (see config/googleUser.js), so no !user check is needed
         const user = await findOrCreateGoogleUser(profile);
 
+        // done(null, user) = success; passport then logs them in and serializeUser stores user.id
         return done(null, user)
     } catch (error){
         // if there is an error , return done(error) for callback

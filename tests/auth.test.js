@@ -173,10 +173,15 @@ describe('session lifecycle', () => {
   });
 });
 
+// These check only the redirects, so they never contact Google.
+// A full sign-in needs a real Google account, so that part is checked by hand in the browser.
+// Plain request(app), not the shared agent: no session is needed.
 describe('Google login', () => {
 
   test('GET /auth/google sends the browser to Google', async () => {
     const res = await request(app).get('/auth/google');
+
+    // 302 = a redirect; location is where it sends the browser (Google, with our client id in the URL)
 
     expect(res.status).toBe(302);
     expect(res.headers.location).toMatch(/accounts\.google\.com/);
@@ -184,6 +189,7 @@ describe('Google login', () => {
   });
 
   test('A refused sign-in goes back to the login page', async () => {
+    // ?error=access_denied is exactly what Google sends when someone clicks Cancel
     const res = await request(app).get('/auth/google/callback?error=access_denied');
 
     expect(res.status).toBe(302);
