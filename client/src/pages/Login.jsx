@@ -1,13 +1,28 @@
 // import CSS here
-import { Link, useNavigate, useLocation, Navigate } from "react-router-dom";
+import {
+  Link,
+  useNavigate,
+  useLocation,
+  Navigate,
+  useSearchParams,
+} from "react-router-dom";
 import { useState } from "react";
 import { useAuth } from "../context/AuthContext";
+import { GOOGLE_LOGIN_URL } from "../api/auth";
 
 const Login = () => {
+  // reads ?error=google from the URL. It must come before the error state below, which uses it.
+  const [searchParams] = useSearchParams();
   // initialize four states with useState (username, password, error, submitting)
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState(null);
+  // the error starts with a message when the API sent the user back after a cancelled or failed
+  // Google sign-in (/login?error=google). handleSubmit clears it on the next attempt.
+  const [error, setError] = useState(
+    searchParams.get("error") === "google"
+      ? "Google sign-in was cancelled or failed"
+      : null,
+  );
   const [submitting, setSubmitting] = useState(false);
   const { user, login } = useAuth();
   const navigate = useNavigate();
@@ -67,6 +82,12 @@ const Login = () => {
             {submitting ? "Logging in..." : "Log in"}
           </button>
         </form>
+        <p>OR</p>
+        {/* a plain <a>, not Link: Link only moves between this app's routes, and this goes to the API
+            and then Google. No code is needed afterwards: when Google sends the user back, the page
+            reloads and AuthProvider finds them with GET /users/me. A Google login always lands on
+            the home page, because `from` is lost during the trip to Google. */}
+        <a href={GOOGLE_LOGIN_URL}>Continue with Google</a>
       </div>
     );
   }

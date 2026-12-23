@@ -94,6 +94,18 @@ describe('POST /login', () => {
     expect(res.body.username).toBe(newUser.username);
     expect(res.body).not.toHaveProperty('password_hash');
   });
+
+  test('rejects password login for an account with no password', async() => {
+    const noPassUser = `${stamp}g`;
+    await db.query(`INSERT INTO customers (username, email_address) VALUES ($1, $2)`,
+       [noPassUser, `${stamp}g@example.com`]
+      );
+    const res = await request(app)
+      .post('/login')
+      .send({ username: noPassUser, password: `secret123` });
+
+      expect(res.status).toBe(401);
+  })
 });
 
 describe('session lifecycle', () => {
@@ -160,3 +172,27 @@ describe('session lifecycle', () => {
 
   });
 });
+
+// These check only the redirects, so they never contact Google.
+// A full sign-in needs a real Google account, so that part is checked by hand in the browser.
+// Plain request(app), not the shared agent: no session is needed.
+describe('Google login', () => {
+
+  test('GET /auth/google sends the browser to Google', async () => {
+    const res = await request(app).get('/auth/google');
+
+    // 302 = a redirect; location is where it sends the browser (Google, with our client id in the URL)
+
+    expect(res.status).toBe(302);
+    expect(res.headers.location).toMatch(/accounts\.google\.com/);
+    expect(res.headers.location).toContain(process.env.GOOGLE_CLIENT_ID);
+  });
+
+  test('A refused sign-in goes back to the login page', async () => {
+    // ?error=access_denied is exactly what Google sends when someone clicks Cancel
+    const res = await request(app).get('/auth/google/callback?error=access_denied');
+
+    expect(res.status).toBe(302);
+    expect(res.headers.location).toBe(`${process.env.CLIENT_URL}/login?error=google`)
+  })
+})

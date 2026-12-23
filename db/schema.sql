@@ -25,8 +25,9 @@ CREATE TABLE "customers" (
   "name" varchar(100),
   "address" varchar(100),
   "username" varchar(20) UNIQUE NOT NULL,
-  "password_hash" varchar(100) NOT NULL,
-  "email_address" varchar(50) UNIQUE NOT NULL
+  "password_hash" varchar(100),
+  "email_address" varchar(50) UNIQUE NOT NULL,
+  "google_id" varchar(255) UNIQUE
 );
 
 CREATE TABLE "cart" (

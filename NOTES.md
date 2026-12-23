@@ -1,6 +1,12 @@
 # Notes: What I've Learned
 
-Lessons from building the CD Store client (Part Two), including the mistakes that taught them.
+Lessons from Part Two of the CD Store project (the React client, and the API changes it needed), including the mistakes that taught them.
+
+**General:** [Project setup and tooling](#project-setup-and-tooling) · [JavaScript strings and imports](#javascript-strings-and-imports)
+
+**Client (React):** [React](#react) · [React Router](#react-router) · [Sharing state with Context](#sharing-state-with-context) · [Forms](#forms) · [CSS](#css) · [Accessibility and HTML](#accessibility-and-html) · [Calling the API from React](#calling-the-api-from-react) · [Testing in the browser console](#testing-in-the-browser-console)
+
+**API (Express and PostgreSQL):** [CORS](#cors) · [HTTP status codes](#http-status-codes) · [Login with Express and Passport](#login-with-express-and-passport) · [Google login](#google-login) · [SQL and PostgreSQL](#sql-and-postgresql) · [Swagger docs](#swagger-docs-openapi-comments) · [Testing with Jest and Supertest](#testing-with-jest-and-supertest)
 
 ## Project setup and tooling
 - **Each `package.json` has its own scripts.** `npm run dev` in the root starts the Express API (port 3000). In `client/` it starts the React app with Vite (port 5173). Run them in two terminals.
@@ -16,6 +22,20 @@ Lessons from building the CD Store client (Part Two), including the mistakes tha
 - **Lint doesn't catch everything.** An empty component file and a route written as `:products` both passed lint and still broke the app.
 - **Git doesn't track empty folders.** They show up once they contain a file.
 - **On GitHub, list items start with `- `.** Lines starting with `**` aren't bullets.
+
+## JavaScript strings and imports
+- **Quotes are plain text, even around a variable's name.** `'/albums/id'` sends the word `id`. A template literal with backticks inserts the value: `` `/albums/${id}` ``.
+- **Import paths:** `'./client'` means the same folder, `'../api/albums'` means one folder up, and a bare name like `'react-router-dom'` means an installed package. `'/client'` points to the project root, which is wrong here.
+- **Lint's `'x' is defined but never used` can point to a real bug,** such as a parameter that was meant to be used. In `register(newUser)`, the body passed `credentials`, a name copied from `login`. Fixed in `client/src/context/AuthProvider.jsx`.
+- **A default import needs a default export.** `import AuthProvider from ...` failed with "does not provide an export named 'default'" while the file only had `export const AuthProvider`. Use braces for named exports, or add `export default`. Fixed in `client/src/App.jsx`.
+- **A blank page usually means a JavaScript error while the files load.** Open the browser console first. Importing `GOOGLE_LOGIN_URL` from `api/client` instead of `api/auth` ("does not provide an export named...") stopped the whole app from running, and lint didn't catch it. Fixed in `client/src/pages/Login.jsx`.
+- **Rename an import with `as`** when two things share a name: `import { login as apiLogin } from "../api/auth"`.
+- **`{ x }` after `=` builds an object.** `config.body = { JSON.stringify(x) }` is a parse error, and `fetch(url, { config })` passes `{ config: config }`, which `fetch` ignores. Fixed in `client/src/api/client.js`.
+- **`new` creates something from a class.** `new Error("...")` is right, but `throw new error` on an existing error crashes with "error is not a constructor". Throw the variable itself. Fixed in `client/src/api/client.js`.
+- **Optional chaining is `?.`,** a question mark *and* a dot. It gives `undefined` instead of crashing when the left side is missing. A `?` on its own is the ternary operator. Fixed in `client/src/pages/Login.jsx`.
+- **Reading a property that doesn't exist gives `undefined` silently.** `location.state.from.path` (instead of `pathname`) never failed, it just never worked. `console.log` the object to see its real property names. Fixed in `client/src/pages/Login.jsx`.
+- **`a || b` stops at the first truthy value.** `from || navigate("/products")` never navigated when `from` existed. Choose the value with `||`, then use it. Fixed in `client/src/pages/Login.jsx`.
+- **Browsers have global variables, so lint won't flag some missing ones.** `location` without `useLocation()` quietly used `window.location`, which can't be stored in history state. Fixed in `client/src/components/RequireAuth.jsx`.
 
 ## React
 - **A component's name should match its file name,** and the file needs `export default`.
@@ -40,6 +60,7 @@ Lessons from building the CD Store client (Part Two), including the mistakes tha
 - **Inside JSX's `{ }` you're already writing JavaScript,** so don't add a second pair. `{user && {user.name}}` is a parse error, because the inner `{` starts an object. Fixed in `client/src/components/Header.jsx`.
 - **Hooks only work inside a component or another hook,** never at the top of a file. Code there runs once, when the file is imported, with no component to attach to. Fixed in `client/src/context/AuthContext.js`.
 - **A custom hook's name must start with `use`** (`useAuth`). That's how React and lint recognize it and check the hook rules. Fixed in `client/src/context/AuthContext.js`.
+- **`useState` can start from a value worked out on the first render,** such as an error message when the URL has `?error=google`. Whatever it reads must be declared above it, so `useSearchParams()` comes before that `useState`. Fixed in `client/src/pages/Login.jsx`.
 - **An early `return` must come after every hook call.** Hooks have to run in the same order on every render, so none can be skipped.
 - **A file that contains JSX must end in `.jsx`.** Vite won't parse JSX in a `.js` file. Fixed in `client/src/context/AuthProvider.jsx`.
 - **"Changing an uncontrolled input to be controlled" after a hot update** came from Vite swapping in new code while old inputs stayed on screen. A full reload made it go away. Fixed in `client/src/pages/Login.jsx`.
@@ -50,6 +71,8 @@ Lessons from building the CD Store client (Part Two), including the mistakes tha
 - **A layout route has no `path`** and renders `<Outlet />` where each page appears. The header and footer are written only once.
 - **Create the router outside the component,** so it isn't rebuilt on every render.
 - **Use `Link` or `NavLink`, not `<a href>`.** A plain link reloads the page and wipes React state.
+- **Except when the link leaves the app.** "Continue with Google" is a plain `<a href>` to the API, because `Link` only moves between the app's own routes. The page reloads when Google sends the user back anyway. See `client/src/pages/Login.jsx`.
+- **`useSearchParams()` reads the `?key=value` part of the URL.** `searchParams.get("error")` gives `"google"` on `/login?error=google` and `null` otherwise. See `client/src/pages/Login.jsx`.
 - **`NavLink` adds an `active` class** to the link for the current page.
 - **Start a link's `to` with a slash** (`/login`). Route `path` values work without one.
 - **Routes nest by going between a `<Route>`'s opening and closing tags,** not inside its `element`. Routes placed inside `element={<Layout>...</Layout>}` were never registered, so those URLs showed Not Found. Fixed in `client/src/App.jsx`.
@@ -98,51 +121,13 @@ Lessons from building the CD Store client (Part Two), including the mistakes tha
 - **Headings mark sections,** so don't use one just to make a link bigger. Each page should have one `<h1>`.
 - **Add `role="alert"` to error messages** so screen readers announce them.
 - **Use `<ol>` when order matters** (a track list), and `<ul>` when it doesn't.
-- **Don't leave users on a dead end.** An error page should link somewhere useful. This where I put "Back to albums" link.
+- **Don't leave users on a dead end.** An error page should link somewhere useful. This is where I put "Back to albums" link.
 - **A label's `htmlFor` must match its input's `id` exactly.** The typos `id="passoword"` and `hmtlFor` both passed lint. To test, click each label: the cursor should jump into its input. Fixed in `client/src/pages/Login.jsx` and `client/src/pages/Register.jsx`.
 - **`autoComplete` only accepts keywords from a fixed list** (`name`, `username`, `email`, `current-password`, `new-password`). `"full name"` is ignored. Fixed in `client/src/pages/Register.jsx`.
 - **Use a `<button>` for actions and a link for going to a page.** Logging out sends a `POST`, so it's a button.
+- **Don't put a link inside a `<button>`.** One clickable element inside another is invalid HTML, and keyboard users get two Tab stops for one action. Style the link to look like a button instead. Fixed in `client/src/pages/Login.jsx`.
 - **A `<ul>` may only contain `<li>` elements directly.** Moving a link into a ternary left it outside its `<li>`. Fixed in `client/src/components/Header.jsx`.
 - **DevTools → Styles crosses out invalid CSS.** The **Computed** tab shows what really applied, such as `border-bottom-style: none`.
-
-## SQL and PostgreSQL
-- **A new database and an existing one need different files.** `schema.sql` builds a new database. Changing an existing one takes a separate file, like `add_album_details.sql`, using `ALTER TABLE`.
-- **`TRUNCATE ... CASCADE` also empties every table that references the truncated ones.** In `seed.sql`, that wipes all carts and orders.
-- **Every `UPDATE` needs a `WHERE`,** or it changes every row.
-- **Read psql's output.** `UPDATE 1` means one row changed. `UPDATE 0` means nothing matched, and that doesn't count as an error.
-- **Double an apostrophe inside a string:** `'it''s'`.
-- **`psql -1 -v ON_ERROR_STOP=1 -f file.sql`** runs a file as one transaction and stops at the first error, so a mistake changes nothing.
-- **`IF NOT EXISTS` makes a script safe to re-run.**
-- **Test risky scripts on a throwaway database** (`createdb`, run, check, `dropdb`).
-- **Clauses go in a fixed order:** `SELECT`, `FROM`, `JOIN ... ON`, `WHERE`, `ORDER BY`.
-- **`LEFT JOIN` keeps rows with no match,** such as an album with no artist. A plain `JOIN` drops them.
-- **When two joined tables share a column name, prefix every column** (`a.name`, `ab.name`). Use `AS` to rename clashing columns, as in `ab.name AS artist_band_name`.
-- **Files must be saved before running them.** psql reads the file on disk, not the editor.
-- **The values array fills the placeholders in order:** the first item goes into `$1`, the second into `$2`, and so on. With one value too few, Postgres says `bind message supplies 3 parameters, but prepared statement "" requires 4`. Fixed in `routes/auth.js`.
-- **The column list in `INSERT` is what you store. `RETURNING` is what you get back.** `address` belonged in `RETURNING`, because nothing is inserted into it at registration. Fixed in `routes/auth.js`.
-
-## Login with Express and Passport
-- **`req.logIn(user, callback)` starts a session,** so `/register` can log the new user in straight away. Send the response inside the callback, after the session is saved.
-- **Return the same user fields from every auth route** (`/register`, `/login`, `/users/me`), so the client's user object always has the same shape.
-- **Validate an optional field only when it was sent:** `name !== undefined && (typeof name !== 'string' || name.length > 100)`. `&&` runs before `||`, so the brackets matter.
-- **Compare a type with `typeof`.** `name !== 'string'` compares the name itself with the word "string", so it rejected every real name. Fixed in `routes/auth.js`.
-
-## Swagger docs (`@openapi` comments)
-- **The comments are YAML, and in YAML indentation is the structure.** Start every line with ` * `, indent only with spaces, and line up items in the same list exactly.
-- **`parameters` describe what the client sends** (`?genre=Jazz`). Fields the API returns belong in the response schema.
-- **A list response needs `type: array` and then `items:`.** Use `allOf` inside `items` to say "an Album plus extra fields."
-- **`AlbumInput` and `Album` are different.** `AlbumInput` is the request body for creating or editing. `Album` is what the API returns.
-- **Check the docs from the terminal:** `node -e "console.log(require('./config/swagger').paths['/albums'].get)"`. Errors print as `YAMLSyntaxError`.
-
-## CORS
-- **An origin is protocol + host + port.** `localhost:5173` and `localhost:3000` are different origins, so the browser blocks React from reading the API's responses unless the API allows it.
-- **CORS is enforced by the browser, not the server.** The API still answers every request. It adds an `Access-Control-Allow-Origin` header, and the browser hides the response if that header doesn't match the page's address. Curl, Swagger and Supertest ignore CORS.
-- **With a single `origin` address, the `cors` package always sends that address,** whoever is asking. A request from another site gets back `http://localhost:5173`, which doesn't match, so its browser blocks it.
-- **Never combine `origin: '*'` with `credentials: true`.** Browsers refuse it, because any site could act as the logged-in user.
-- **Put `app.use(cors(...))` before the routes.** Middleware runs in order.
-- **Keep the client's address in `.env` (`CLIENT_URL`),** because it changes when you deploy. It must match exactly, with no trailing slash.
-- **Some requests get a "preflight" first.** For a `POST` with a JSON body, the browser sends an `OPTIONS` request asking whether that method and header are allowed. The API answers `204` with `Access-Control-Allow-Methods`.
-- **To check in the browser,** paste a `fetch(...)` into the console on the client's page and look at the request's **Response Headers** in the Network tab.
 
 ## Calling the API from React
 - **Keep every API call in one place** (`client/src/api/`). Pages call `getAlbums()` and never build URLs, so the address changes in one spot when you deploy.
@@ -164,19 +149,6 @@ Lessons from building the CD Store client (Part Two), including the mistakes tha
 - **`catch (error)` needs a name for the error,** or there's nothing to read inside the block. Fixed in `client/src/api/auth.js`.
 - **"Nobody is logged in" is `null`, not `401`.** Any non-zero number is truthy, so `if (user)` would treat `401` as a logged-in user. Fixed in `client/src/api/auth.js`.
 
-## JavaScript strings and imports
-- **Quotes are plain text, even around a variable's name.** `'/albums/id'` sends the word `id`. A template literal with backticks inserts the value: `` `/albums/${id}` ``.
-- **Import paths:** `'./client'` means the same folder, `'../api/albums'` means one folder up, and a bare name like `'react-router-dom'` means an installed package. `'/client'` points to the project root, which is wrong here.
-- **Lint's `'x' is defined but never used` can point to a real bug,** such as a parameter that was meant to be used. In `register(newUser)`, the body passed `credentials`, a name copied from `login`. Fixed in `client/src/context/AuthProvider.jsx`.
-- **A default import needs a default export.** `import AuthProvider from ...` failed with "does not provide an export named 'default'" while the file only had `export const AuthProvider`. Use braces for named exports, or add `export default`. Fixed in `client/src/App.jsx`.
-- **Rename an import with `as`** when two things share a name: `import { login as apiLogin } from "../api/auth"`.
-- **`{ x }` after `=` builds an object.** `config.body = { JSON.stringify(x) }` is a parse error, and `fetch(url, { config })` passes `{ config: config }`, which `fetch` ignores. Fixed in `client/src/api/client.js`.
-- **`new` creates something from a class.** `new Error("...")` is right, but `throw new error` on an existing error crashes with "error is not a constructor". Throw the variable itself. Fixed in `client/src/api/client.js`.
-- **Optional chaining is `?.`,** a question mark *and* a dot. It gives `undefined` instead of crashing when the left side is missing. A `?` on its own is the ternary operator. Fixed in `client/src/pages/Login.jsx`.
-- **Reading a property that doesn't exist gives `undefined` silently.** `location.state.from.path` (instead of `pathname`) never failed, it just never worked. `console.log` the object to see its real property names. Fixed in `client/src/pages/Login.jsx`.
-- **`a || b` stops at the first truthy value.** `from || navigate("/products")` never navigated when `from` existed. Choose the value with `||`, then use it. Fixed in `client/src/pages/Login.jsx`.
-- **Browsers have global variables, so lint won't flag some missing ones.** `location` without `useLocation()` quietly used `window.location`, which can't be stored in history state. Fixed in `client/src/components/RequireAuth.jsx`.
-
 ## Testing in the browser console
 - **Load your own module in the console:** `const albums = await import('/src/api/albums.js')`. Here the leading `/` is a URL from the site's root.
 - **The browser keeps a module after its first import.** Reload the page (Cmd+R) after editing the file, or the console keeps using the old code.
@@ -184,9 +156,166 @@ Lessons from building the CD Store client (Part Two), including the mistakes tha
 - **The browser logs a red line for every failed request,** such as `GET .../users/me 401 (Unauthorized)`, even when the code catches it. Check what the function returned, not whether the red line appears.
 - **Check a request's Payload in the Network tab** to see what was really sent. Empty strings there showed the inputs weren't controlled. Fixed in `client/src/pages/Login.jsx`.
 
+## CORS
+- **An origin is protocol + host + port.** `localhost:5173` and `localhost:3000` are different origins, so the browser blocks React from reading the API's responses unless the API allows it.
+- **CORS is enforced by the browser, not the server.** The API still answers every request. It adds an `Access-Control-Allow-Origin` header, and the browser hides the response if that header doesn't match the page's address. Curl, Swagger and Supertest ignore CORS.
+- **With a single `origin` address, the `cors` package always sends that address,** whoever is asking. A request from another site gets back `http://localhost:5173`, which doesn't match, so its browser blocks it.
+- **Never combine `origin: '*'` with `credentials: true`.** Browsers refuse it, because any site could act as the logged-in user.
+- **Put `app.use(cors(...))` before the routes.** Middleware runs in order.
+- **Keep the client's address in `.env` (`CLIENT_URL`),** because it changes when you deploy. It must match exactly, with no trailing slash.
+- **Some requests get a "preflight" first.** For a `POST` with a JSON body, the browser sends an `OPTIONS` request asking whether that method and header are allowed. The API answers `204` with `Access-Control-Allow-Methods`.
+- **To check in the browser,** paste a `fetch(...)` into the console on the client's page and look at the request's **Response Headers** in the Network tab.
+
 ## HTTP status codes
 - **`304 Not Modified` means success.** Express adds an ETag (a fingerprint of the response). If nothing has changed, it replies `304` with no body and the browser reuses its saved copy. Tick **Disable cache** in DevTools → Network to see a `200` instead.
 - **`204 No Content` means success with no body,** such as a CORS preflight response.
+
+## Login with Express and Passport
+- **`req.logIn(user, callback)` starts a session,** so `/register` can log the new user in straight away. Send the response inside the callback, after the session is saved.
+- **Return the same user fields from every auth route** (`/register`, `/login`, `/users/me`), so the client's user object always has the same shape.
+- **Validate an optional field only when it was sent:** `name !== undefined && (typeof name !== 'string' || name.length > 100)`. `&&` runs before `||`, so the brackets matter.
+- **Compare a type with `typeof`.** `name !== 'string'` compares the name itself with the word "string", so it rejected every real name. Fixed in `routes/auth.js`.
+
+## Google login
+- **A Google user has no password,** so `password_hash` had to allow `NULL` (`db/add_google_login.sql`). The local strategy then checks `!user || !user.password_hash`, so nobody can log in with a password on a Google-only account. Fixed in `config/passport.js`.
+- **`google_id` is `UNIQUE` but allows `NULL`.** One Google account can't belong to two customers, and Postgres allows any number of `NULL`s, so existing password users are unaffected.
+- **Find-or-create runs in a fixed order:** look up `google_id` first (every login after the first), then link an existing account with the same email, and only then `INSERT` a new customer. Inserting first failed with duplicate-key errors for anyone who already had an account.
+- **Link by email only when the account isn't linked yet** (`AND google_id IS NULL`), so a second Google account can't quietly take over the first one's link.
+- **A generated username can clash, so retry.** `makeUsername` adds 5 random digits. The loop retries only when the error is `23505` on `customers_username_key`. Every other error is thrown, so real problems still show up.
+- **`padStart(5, '0')` keeps random numbers the same length:** `42` becomes `00042`.
+- **`profile.emails?.[0]?.value` reads into an array that might be missing.** `?.[0]` is optional chaining for an index.
+- **Sign-in is a chain of full-page redirects, not a `fetch`:** client → `GET /auth/google` → Google's screen → `GET /auth/google/callback` → back to the client. Google's screen must fill the tab, and the API can only send the user back by redirecting. See `routes/auth.js` (both routes) and `client/src/api/auth.js` (`GOOGLE_LOGIN_URL`).
+- **Ask for the `email` scope.** Without `scope: ['profile', 'email']`, `profile.emails` is missing and `findOrCreateGoogleUser` throws. See `routes/auth.js`.
+- **The Google strategy's verify function takes four parameters,** `(accessToken, refreshToken, profile, done)`, even though only `profile` and `done` are used. Passport passes them by position. See `config/passport.js`.
+- **`passport.authenticate()` returns a middleware; it doesn't run anything.** Written on its own line inside a route, it was thrown away and every callback redirected home. Pass it to the route as a handler, then add the next handler after a comma: `router.get(path, passport.authenticate(...), (req, res) => ...)`. Fixed in `routes/auth.js`.
+- **A function passed inside `authenticate(...)` is a custom callback,** called as `(err, user, info)`. It replaces the automatic login and redirects, which is why `/login` needs its own `req.logIn`. Moving the redirect there left the request with no response. Fixed in `routes/auth.js`.
+- **On success, `authenticate` logs the user in itself.** No `req.logIn` is needed in the callback route, and on failure it goes to `failureRedirect`. See `routes/auth.js`.
+- **The client needs no extra code after a Google login.** The page reloads, `AuthProvider` asks `GET /users/me` as it always does, and the header shows the user. See `client/src/context/AuthProvider.jsx`.
+- **The OAuth consent screen starts in Testing mode.** Only accounts listed under Test users can sign in, and the callback URL must match the authorized redirect URI exactly. Set up in Google Cloud, with the values in `.env`.
+- **The client secret lives only in `.env`.** `.env.example` lists the variable names with placeholder values, so the repo shows what's needed without the secret.
+
+## SQL and PostgreSQL
+- **A new database and an existing one need different files.** `schema.sql` builds a new database. Changing an existing one takes a separate file, like `add_album_details.sql`, using `ALTER TABLE`.
+- **`TRUNCATE ... CASCADE` also empties every table that references the truncated ones.** In `seed.sql`, that wipes all carts and orders.
+- **Every `UPDATE` needs a `WHERE`,** or it changes every row.
+- **Read psql's output.** `UPDATE 1` means one row changed. `UPDATE 0` means nothing matched, and that doesn't count as an error.
+- **Double an apostrophe inside a string:** `'it''s'`.
+- **`psql -1 -v ON_ERROR_STOP=1 -f file.sql`** runs a file as one transaction and stops at the first error, so a mistake changes nothing.
+- **`IF NOT EXISTS` makes a script safe to re-run.**
+- **Test risky scripts on a throwaway database** (`createdb`, run, check, `dropdb`).
+- **Clauses go in a fixed order:** `SELECT`, `FROM`, `JOIN ... ON`, `WHERE`, `ORDER BY`.
+- **`LEFT JOIN` keeps rows with no match,** such as an album with no artist. A plain `JOIN` drops them.
+- **When two joined tables share a column name, prefix every column** (`a.name`, `ab.name`). Use `AS` to rename clashing columns, as in `ab.name AS artist_band_name`.
+- **SQL runs inside psql, not in zsh.** `psql -d PhysicalCDStore` opens it, every statement ends with `;`, and `\q` quits. A prompt ending in `-#` means psql is still waiting for the `;`. For a single query: `psql -d PhysicalCDStore -c "SELECT ...;"`.
+- **Files must be saved before running them.** psql reads the file on disk, not the editor.
+- **The values array fills the placeholders in order:** the first item goes into `$1`, the second into `$2`, and so on. With one value too few, Postgres says `bind message supplies 3 parameters, but prepared statement "" requires 4`. Fixed in `routes/auth.js`.
+- **The column list in `INSERT` is what you store. `RETURNING` is what you get back.** `address` belonged in `RETURNING`, because nothing is inserted into it at registration. Fixed in `routes/auth.js`.
+- **Columns in `CREATE TABLE` need a comma between them,** and none after the last one. A missing comma made the new `google_id` column a syntax error. Fixed in `db/schema.sql`.
+- **The parts of an `UPDATE` go in a fixed order:** `UPDATE`, `SET`, `WHERE`, `RETURNING`. Every condition belongs in `WHERE`. An `AND google_id IS NULL` placed after `RETURNING` was read as part of the column list, giving `argument of AND must be type boolean, not type character varying`. Fixed in `config/googleUser.js`.
+- **Postgres checks the whole statement before running it.** A broken query fails even when it would match no rows, so the bad `UPDATE` above also broke creating brand-new users.
+
+### Examples: writing SQL in JavaScript (`pg`)
+**Values always go through placeholders.** `db.query` takes the SQL as its first argument and an array of values as its second. Postgres fills `$1` with the first item, `$2` with the second, and so on.
+```js
+// ✅ one value
+const result = await db.query(
+  'SELECT id, username FROM customers WHERE username = $1',
+  [username]
+);
+const user = result.rows[0]; // rows is an array; rows[0] is undefined if nothing matched
+
+// ✅ several values, in the same order as the columns
+await db.query(
+  'INSERT INTO customers (name, username, email_address, google_id) VALUES ($1, $2, $3, $4)',
+  [name, username, email, googleId]
+);
+```
+
+**`RETURNING` sends back the row you just inserted or changed,** so you don't need a second `SELECT`.
+```js
+// ✅ INSERT, then use the new row
+const result = await db.query(
+  'INSERT INTO customers (username, email_address, password_hash) VALUES ($1, $2, $3) RETURNING id, username, email_address',
+  [username, email, hash]
+);
+const newUser = result.rows[0];
+
+// ✅ UPDATE ... RETURNING also tells you whether anything matched
+const linked = await db.query(
+  'UPDATE customers SET google_id = $1 WHERE email_address = $2 RETURNING id, username',
+  [googleId, email]
+);
+if (linked.rows.length > 0) {
+  // a row matched and was changed
+}
+```
+
+**Backticks and `${}` are only for your own fixed text,** such as a column list. Never for a value that came from a user.
+```js
+const FIELDS = 'id, name, username, email_address, address';
+
+// ✅ backticks: JavaScript fills in FIELDS; Postgres fills in $1
+await db.query(`SELECT ${FIELDS} FROM customers WHERE id = $1`, [id]);
+```
+
+**Common mistakes:**
+```js
+// ❌ a value inside ${}: anyone can type SQL into it (SQL injection)
+db.query(`SELECT * FROM customers WHERE username = '${username}'`);
+
+// ❌ ${} inside single or double quotes is sent as literal text
+//    → syntax error at or near "$"   (fixed in config/googleUser.js)
+db.query("SELECT ${FIELDS} FROM customers WHERE id = $1", [id]);
+
+// ❌ a condition after RETURNING is read as a returned column
+//    → argument of AND must be type boolean   (fixed in config/googleUser.js)
+db.query(`UPDATE customers SET google_id = $1 WHERE email_address = $2 RETURNING ${FIELDS} AND google_id IS NULL`, [id, email]);
+// ✅ conditions go in WHERE, before RETURNING
+db.query(`UPDATE customers SET google_id = $1 WHERE email_address = $2 AND google_id IS NULL RETURNING ${FIELDS}`, [id, email]);
+
+// ❌ placeholders but no array → there is no parameter $1
+db.query('SELECT * FROM customers WHERE id = $1');
+
+// ❌ 4 placeholders, 3 values → bind message supplies 3 parameters, but ... requires 4
+db.query('INSERT INTO t (a, b, c, d) VALUES ($1, $2, $3, $4)', [a, b, c]);
+```
+
+**For `LIKE` searches, the `%` goes in the value, not in the SQL:**
+```js
+// ✅ albums whose name contains the search term, any case
+await db.query('SELECT name FROM albums WHERE name ILIKE $1', [`%${term}%`]);
+```
+In `LIKE`, `_` matches any single character, so a real underscore is written `\_` in SQL. Inside a JavaScript string, the backslash itself must be doubled: `'test\\_%'`, as in the tests' cleanup.
+
+**Duplicate-value errors carry a code and the name of the rule that was broken:**
+```js
+try {
+  await db.query('INSERT ...', [...]);
+} catch (err) {
+  if (err.code === '23505' && err.constraint === 'customers_username_key') {
+    // only the username was taken
+  } else {
+    throw err; // anything else is a real problem
+  }
+}
+```
+`\d tablename` in psql lists the constraint names.
+
+**In `CREATE TABLE`, columns are separated by commas, and the last one has none:**
+```sql
+CREATE TABLE "customers" (
+  "id" INT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+  "email_address" varchar(50) UNIQUE NOT NULL,   -- comma: another column follows
+  "google_id" varchar(255) UNIQUE                -- no comma: the last column
+);
+```
+
+## Swagger docs (`@openapi` comments)
+- **The comments are YAML, and in YAML indentation is the structure.** Start every line with ` * `, indent only with spaces, and line up items in the same list exactly.
+- **`parameters` describe what the client sends** (`?genre=Jazz`). Fields the API returns belong in the response schema.
+- **A list response needs `type: array` and then `items:`.** Use `allOf` inside `items` to say "an Album plus extra fields."
+- **`AlbumInput` and `Album` are different.** `AlbumInput` is the request body for creating or editing. `Album` is what the API returns.
+- **Check the docs from the terminal:** `node -e "console.log(require('./config/swagger').paths['/albums'].get)"`. Errors print as `YAMLSyntaxError`.
 
 ## Testing with Jest and Supertest
 - **Write a test that fails first,** then make it pass. That shows it actually checks something.
@@ -214,4 +343,8 @@ Lessons from building the CD Store client (Part Two), including the mistakes tha
 - **When one change breaks many tests, start with the first error message.** One undefined variable in `/register` failed five tests, because the later tests needed the users it should have created. Fixed in `routes/auth.js`.
 - **A test can depend on old behavior.** Once `/register` logged users in, "401 before logging in" needed a client with no cookies, `request(app)`, instead of the shared agent. Fixed in `tests/auth.test.js`.
 - **Keep the test name prefix the cleanup looks for** (`test_`), or rows stay in the database after every run. Fixed in `tests/auth.test.js`.
+- **A route that never responds shows up as a test timeout** (`Exceeded timeout of 5000 ms`), not as an error. It can also fail other test files: the stuck file's cleanup ran late and deleted users the cart tests were still using. Seen in `tests/auth.test.js`, fixed in `routes/auth.js`.
+- **Use `npm test`, not `npx jest`.** The script adds `--runInBand`, which runs one test file at a time. The test files share one database, so running them in parallel can make them break each other. See `package.json`.
+- **OAuth can be tested without Google.** `GET /auth/google` should answer `302` to `accounts.google.com`, and `GET /auth/google/callback?error=access_denied` (what Google sends after Cancel) should redirect to `/login?error=google`. See `tests/auth.test.js`.
+- **A helper can be tested without the app.** `require` it and call it straight away, as `tests/googleUser.test.js` does with `findOrCreateGoogleUser`. Then check the database directly with `db.query` for things the function doesn't return, such as `google_id`.
 - **To test a session, keep one agent:** `const agent = request.agent(app)`, then send every request with it. `request.agent(app).post(...)` throws its cookies away. Fixed in `tests/auth.test.js`.
