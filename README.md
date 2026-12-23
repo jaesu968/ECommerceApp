@@ -1,42 +1,58 @@
 # CD Store E-Commerce API
 
-A REST API for an online store that sells physical CDs. Customers can register, browse albums and artists, manage a shopping cart, check out with a (simulated) card payment, and view their past orders.
+A REST API for an online store that sells physical CDs. Customers can register, browse albums and artists, manage a shopping cart, check out with a (simulated) card payment, and view their past orders. A React client is being built on top of it in `client/`.
 
 Built with **Node.js, Express, PostgreSQL, Passport** (session login), **Swagger** (API docs) and **Jest + Supertest** (tests).
-
 
 ## Setup
 
 Requires Node.js and PostgreSQL.
 
 1. Install dependencies:
-    `npm install`
+   - `npm install`
 
-2. Create the database and load the schema and sample data
-- `createdb PhysicalCDStore`
-- `psql -d PhysicalCDStore -f db/schema.sql`
-- `psql -d PhysicalCDStore -f db/seed.sql`
+2. Create the database and load the schema and sample data:
+   - `createdb PhysicalCDStore`
+   - `psql -d PhysicalCDStore -f db/schema.sql`
+   - `psql -d PhysicalCDStore -f db/seed.sql`
 
    **Warning:** `seed.sql` empties the catalog *and* every cart and order, so only run it on a new database.
 
-   **Already have the database from an earlier version?** Don't re-run `schema.sql` or `seed.sql`. Run this instead, which adds the album description and cover image columns without deleting anything:
-
-   `psql -d PhysicalCDStore -1 -v ON_ERROR_STOP=1 -f db/add_album_details.sql`
+   **Already have the database from an earlier version?** Don't re-run `schema.sql` or `seed.sql`. Run these instead, which change the tables without deleting anything (both are safe to run again):
+   - `psql -d PhysicalCDStore -1 -v ON_ERROR_STOP=1 -f db/add_album_details.sql` adds the album description and cover image columns.
+   - `psql -d PhysicalCDStore -1 -v ON_ERROR_STOP=1 -f db/add_google_login.sql` lets customers have no password and adds the `google_id` column, for Google sign-in.
 
 3. Create your environment file and fill in your own values:
-- `cp .env.example .env`
-- `SESSION_SECRET` can be any long random string. The `DB_*` variables are your PostgreSQL connection details. Never commit .env.
-- `CLIENT_URL` is the address of the React client, which the API allows to call it (CORS). Locally it's `http://localhost:5173`, with no trailing slash.
+   - `cp .env.example .env`. Never commit `.env`.
+   - `SESSION_SECRET` can be any long random string. The `DB_*` variables are your PostgreSQL connection details.
+   - `CLIENT_URL` is the address of the React client, which the API allows to call it (CORS). Locally it's `http://localhost:5173`, with no trailing slash.
+   - `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` come from an OAuth client ID (type "Web application") in the Google Cloud Console, under APIs & Services → Credentials. `GOOGLE_CALLBACK_URL` must exactly match an authorized redirect URI on that client. Locally it's `http://localhost:3000/auth/google/callback`.
 
-4. Start the server
-- `npm start` OR
-- `npm run dev` (restarts on file changes)
+4. Start the server:
+   - `npm start`, or
+   - `npm run dev` (restarts on file changes)
+
+## Using the API
+Interactive docs are at `http://localhost:3000/api-docs`.
+1. Log in with `POST /login` on the docs page. The session cookie is then sent automatically. (The Authorize button doesn't apply to cookie sessions.)
+2. Checkout uses a fake payment. Test card `4242424242424242` succeeds, and `4000000000000002` is declined with a `402` error.
+
+## Endpoints
+- Auth: `POST /register`, `POST /login` and `POST /logout`. Registering also logs the new user in. `name` is optional, up to 100 characters. All three user routes (`/register`, `/login`, `GET /users/me`) return the same fields: `id`, `name`, `username`, `email_address` and `address`.
+- Users: `GET /users/me`, `GET / PUT / DELETE /users/{id}`
+- Albums: `GET / POST /albums`, `GET / PUT / DELETE /albums/{id}`. Both `GET` routes return each album's description, cover image path and artist name, and `GET /albums/{id}` also returns its songs.
+- Artists: `GET / POST /artists`, `GET / PUT / DELETE /artists/{id}`
+- Cart: `POST /cart`, `GET /cart/{cartId}`, `POST /cart/{cartId}/items`, `PUT / DELETE /cart/{cartId}/items/{albumId}`, `POST /cart/{cartId}/checkout`
+- Orders: `GET /orders`, `GET /orders/{orderId}`
+
+## Testing
+Run `npm test`. The tests need the seeded database, with `add_google_login.sql` applied.
 
 ## Running the client
 The React client (**React, React Router, Vite**) is in `client/`. It is in progress. Working so far:
 - **Shop** (`/products`): a grid of every album with its cover, artist, description and price
 - **Album details** (`/products/:id`): one album's cover, details and track list
-- **Create an account** (`/register`): full name - known as name in db (optional), username, email and password, with the password typed twice. A new account is logged in straight away.
+- **Create an account** (`/register`): full name (stored as `name`, optional), username, email and password, with the password typed twice. A new account is logged in straight away.
 - **Log in** (`/login`): username and password. After logging in, you go back to the page you were trying to visit.
 - **Header**: shows your name and a **Log Out** button when you're logged in, or a **Log In** link when you're not.
 
@@ -66,33 +82,18 @@ Pages call these functions instead of using `fetch` directly, so the API's addre
 - Any component can call `useAuth()` to get the current `user`, `isLoading`, and the `login`, `register` and `logout` functions. These call the API and update `user`, so the header changes straight away.
 - `RequireAuth` (`client/src/components/`) wraps the cart, checkout and order pages. It waits until the first check has finished, then shows the page or sends a logged-out visitor to `/login`.
 
-## Using the API:
-- Interactive docs are at `http://localhost:3000/api-docs`
-1. Log in with POST /login in the docs page. The session cookie is then sent automatically. (NOTE: The Authorize button doesn't apply to cookie sessions.)
-2. Checkout uses a fake payment. The test cards are as follows: `4242424242424242` succeeds, while `4000000000000002` fails (declines) giving a 402 error
-
-## Endpoints
-- Auth: `POST /register`, `POST /login`, and `POST /logout`. Registering also logs the new user in. `name` is optional, up to 100 characters. All three user routes (`/register`, `/login`, `GET /users/me`) return the same fields: `id`, `name`, `username`, `email_address` and `address`.
-- Users: `GET /users/me`, `GET / PUT / DELETE /users/{id}`
-- Albums: `GET / POST /albums`, `GET / PUT / DELETE /albums/{id}`. Both `GET` routes return each album's description, cover image path and artist name, and `GET /albums/{id}` also returns its songs.
-- Artists: `GET / POST /artists`, `GET / PUT / DELETE /artists/{id}`
-- Cart: `POST /cart`, `GET /cart/{cartId}`, `POST /cart/{cartId}/items`, `PUT / DELETE /cart/{cartId}/items/{albumId}`, `POST /cart/{cartId}/checkout`
-- Orders: `GET /orders`, `GET /orders/{orderId}`
-
-## Testing:
-- Run `npm test`. The tests need the seeded database.
-
-## Design notes:
-- One cart per customer: This is enforced by a UNIQUE constraint. Adding an album that's already in the cart increases its quantity instead of a duplicate line.
-- Checkout is a single transaction: It locks the cart row (`SELECT ... FOR UPDATE`) so the same cart can't be checked out twice at once. If the payment is declined, everything rolls back and the cart is left untouched.
-- Orders keep a record of the sale: Each order stores the prices and customer details at the time of purchase, so later price changes or profile edits don't change past orders.
-- Clear error codes:
+## Design notes
+- **One cart per customer:** a UNIQUE constraint enforces it. Adding an album that's already in the cart increases its quantity instead of adding a duplicate line.
+- **Checkout is a single transaction:** it locks the cart row (`SELECT ... FOR UPDATE`), so the same cart can't be checked out twice at once. If the payment is declined, everything rolls back and the cart is left untouched.
+- **Orders keep a record of the sale:** each order stores the prices and customer details at the time of purchase, so later price changes or profile edits don't change past orders.
+- **Clear error codes:**
+  - `400` means the input is invalid.
   - `401` means you're not logged in.
   - `403` means you're logged in, but the resource belongs to someone else.
   - `404` means the resource doesn't exist.
-  - `400` means the input is invalid.
   - `409` means the request conflicts with existing data, such as a duplicate username or deleting an artist who still has albums.
-- Cover images live in the client: The files are in `client/public/covers/`, and the database stores only their path (such as `/covers/blue-hour.jpg`). The covers are original artwork made for the fictional sample albums.
-- CORS allows only the client: The API accepts browser requests only from the address in `CLIENT_URL`, with credentials enabled so the login cookie can be sent. It never allows every origin (`*`).
-- Passwords are hashed with bcrypt and never returned by the API.
-- Currently Catalog write routes are unauthenticated for demo purposes; a production version would restrict them to admins.
+- **Cover images live in the client:** the files are in `client/public/covers/`, and the database stores only their path (such as `/covers/blue-hour.jpg`). The covers are original artwork made for the fictional sample albums.
+- **CORS allows only the client:** the API accepts browser requests only from the address in `CLIENT_URL`, with credentials enabled so the login cookie can be sent. It never allows every origin (`*`).
+- **Passwords are hashed with bcrypt** and never returned by the API.
+- **Google accounts (in progress):** a customer who signs in with Google has no password, so password login is refused for that account. The first Google sign-in links to an existing account with the same email, if that account isn't linked to Google yet. Otherwise it creates a new customer with a generated username (the email's first part plus 5 random digits). The Google sign-in routes aren't built yet.
+- **Catalog write routes are unauthenticated** for demo purposes. A production version would restrict them to admins.
