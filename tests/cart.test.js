@@ -77,6 +77,9 @@ describe('Cart', () => {
         expect(res.status).toBe(200);
         // check to make sure items are in the items array
         expect(res.body.items).toHaveLength(1);
+        // expect items[0] to have properties of image_url and artist_band_name
+        expect(res.body.items[0]).toHaveProperty('image_url');
+        expect(res.body.items[0]).toHaveProperty('artist_band_name');
         // check that there are two items
         expect(res.body.items[0].item_quantity).toBe(2);
         // check for items price to be '36.00'
