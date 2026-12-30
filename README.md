@@ -84,7 +84,7 @@ Interactive docs are at `http://localhost:3000/api-docs`.
 - Users: `GET /users/me`, `GET / PUT / DELETE /users/{id}`
 - Albums: `GET / POST /albums`, `GET / PUT / DELETE /albums/{id}`. Both `GET` routes return each album's description, cover image path and artist name, and `GET /albums/{id}` also returns its songs.
 - Artists: `GET / POST /artists`, `GET / PUT / DELETE /artists/{id}`
-- Cart: `POST /cart`, `GET /cart/{cartId}`, `POST /cart/{cartId}/items`, `PUT / DELETE /cart/{cartId}/items/{albumId}`, `POST /cart/{cartId}/checkout`
+- Cart: `POST /cart`, `GET /cart/{cartId}`, `POST /cart/{cartId}/items`, `PUT / DELETE /cart/{cartId}/items/{albumId}`, `POST /cart/{cartId}/checkout`. `POST /cart` creates your cart the first time and returns the same one after that. The `GET` and item routes return the whole cart: each item's album name, price, cover image path, artist name, quantity and line total, plus the cart's `total`.
 - Orders: `GET /orders`, `GET /orders/{orderId}`
 
 ## Testing
@@ -93,13 +93,13 @@ Run `npm test`. The tests need the seeded database, with `add_google_login.sql` 
 ## Running the client
 The React client (**React, React Router, Vite**) is in `client/`. It is in progress. Working so far:
 - **Shop** (`/products`): a grid of every album with its cover, artist, description and price
-- **Album details** (`/products/:id`): one album's cover, details and track list
+- **Album details** (`/products/:id`): one album's cover, details and track list, with an **Add to cart** button. Logged out, it sends you to log in and then back to the album.
 - **Create an account** (`/register`): full name (stored as `name`, optional), username, email and password, with the password typed twice. A new account is logged in straight away.
 - **Log in** (`/login`): username and password. After logging in, you go back to the page you were trying to visit.
 - **Continue with Google** (on `/login`): signs in with a Google account, creating a customer on the first visit. If sign-in is cancelled, the login page says so. A Google login always lands on the home page, because the page you came from is lost during the trip to Google.
-- **Header**: shows your name and a **Log Out** button when you're logged in, or a **Log In** link when you're not.
+- **Header**: shows your name and a **Log Out** button when you're logged in, or a **Log In** link when you're not. **Cart (N)** shows how many CDs are in your cart.
 
-The cart, checkout and order history have placeholder pages for now. They need an account: if you're logged out, they send you to the login page. The design mockups are in `docs/mockups/`.
+The cart page, checkout and order history are placeholders for now. They need an account: if you're logged out, they send you to the login page. The design mockups are in `docs/mockups/`.
 
 Requires Node.js 22.13 or later, and the API running. In a second terminal, from the project root:
 1. `cd client`
@@ -117,12 +117,14 @@ All API requests go through `client/src/api/`:
 - `client.js` holds the API's address (from `VITE_API_URL`) and sends every request with `credentials: 'include'`, so the login cookie is sent. When a request has a body, it sends it as JSON. If the API replies with an error, it throws an `Error` containing the API's message, with the HTTP status in `error.status`.
 - `albums.js` has `getAlbums()` and `getAlbum(id)`.
 - `auth.js` has `register(user)`, `login(credentials)`, `logout()` and `getCurrentUser()`. `getCurrentUser()` returns `null` when nobody is logged in. It also exports `GOOGLE_LOGIN_URL`, the address the "Continue with Google" link points to.
+- `cart.js` has `getMyCart()`, `getCart(cartId)`, `addToCart(cartId, albumId, quantity)`, `updateCartItem(cartId, albumId, quantity)` and `removeCartItem(cartId, albumId)`.
 
 Pages call these functions instead of using `fetch` directly, so the API's address is set in one place. Each page that loads data shows a loading message while it waits, and the API's error message if the request fails.
 
 ### How the client knows who is logged in
 - `AuthProvider` (`client/src/context/`) wraps the whole app. When the app starts, it asks the API who is logged in (`GET /users/me`), so a login survives a page reload.
 - Any component can call `useAuth()` to get the current `user`, `isLoading`, and the `login`, `register` and `logout` functions. These call the API and update `user`, so the header changes straight away.
+- `CartProvider` (`client/src/context/`) sits inside `AuthProvider`. Whenever someone logs in, it loads their cart (`POST /cart` for the id, then `GET /cart/{id}`). Any component can call `useCart()` to get the `cart`, `itemCount`, and `addItemToCart`, `updateItemInCart` and `removeItemFromCart`. These update the shared cart, so the header count changes straight away. After logout, `cart` is `null` and the count is 0.
 - `RequireAuth` (`client/src/components/`) wraps the cart, checkout and order pages. It waits until the first check has finished, then shows the page or sends a logged-out visitor to `/login`.
 
 ## Design notes

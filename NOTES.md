@@ -22,6 +22,7 @@ Lessons from Part Two of the CD Store project (the React client, and the API cha
 - **Lint doesn't catch everything.** An empty component file and a route written as `:products` both passed lint and still broke the app.
 - **Git doesn't track empty folders.** They show up once they contain a file.
 - **On GitHub, list items start with `- `.** Lines starting with `**` aren't bullets.
+- **To look at the database in Postbird,** use the same values as `.env`: host `localhost`, port `5432`, user `postgres`, the `DB_PASSWORD`, and start database `PhysicalCDStore`. Postbird doesn't refresh by itself, so run the query again after the app changes something.
 
 ## JavaScript strings and imports
 - **Quotes are plain text, even around a variable's name.** `'/albums/id'` sends the word `id`. A template literal with backticks inserts the value: `` `/albums/${id}` ``.
@@ -36,6 +37,12 @@ Lessons from Part Two of the CD Store project (the React client, and the API cha
 - **Reading a property that doesn't exist gives `undefined` silently.** `location.state.from.path` (instead of `pathname`) never failed, it just never worked. `console.log` the object to see its real property names. Fixed in `client/src/pages/Login.jsx`.
 - **`a || b` stops at the first truthy value.** `from || navigate("/products")` never navigated when `from` existed. Choose the value with `||`, then use it. Fixed in `client/src/pages/Login.jsx`.
 - **Browsers have global variables, so lint won't flag some missing ones.** `location` without `useLocation()` quietly used `window.location`, which can't be stored in history state. Fixed in `client/src/components/RequireAuth.jsx`.
+- **`if` can't go after `=`,** because `if` is a statement, not a value (`Unexpected token if`). To choose a value, use a ternary: `const itemCount = cart ? ... : 0`. Fixed in `client/src/context/CartProvider.jsx`.
+- **`reduce` turns an array into one value.** `items.reduce((sum, item) => sum + item.item_quantity, 0)` starts the total at `0`, and for each item returns the total so far plus that item's quantity. Without the `0`, the first total is the first item object, and adding an object to a number glues text together (`"0[object Object]"`). Fixed in `client/src/context/CartProvider.jsx`.
+- **Check for `null` before reading a property, not inside a callback.** `cart.items.reduce(...)` crashes while `cart` is still `null`, before the callback ever runs. Fixed in `client/src/context/CartProvider.jsx`.
+- **A variable declared inside a function hides one with the same name outside it.** `let user = false` inside the effect hid the real `user` from `useAuth()`, so the effect never saw who was logged in. Fixed in `client/src/context/CartProvider.jsx`.
+- **Variables declared inside a function exist only there.** `ignore` and `load` live inside the `useEffect`, so the cart functions outside it got `'load' is not defined`. Fixed in `client/src/context/CartProvider.jsx`.
+- **An unused import is a lint error too.** `BASE` was copied into `api/cart.js` from `api/auth.js`, which is the only file that needs it. Fixed in `client/src/api/cart.js`.
 
 ## React
 - **A component's name should match its file name,** and the file needs `export default`.
@@ -64,6 +71,9 @@ Lessons from Part Two of the CD Store project (the React client, and the API cha
 - **An early `return` must come after every hook call.** Hooks have to run in the same order on every render, so none can be skipped.
 - **A file that contains JSX must end in `.jsx`.** Vite won't parse JSX in a `.js` file. Fixed in `client/src/context/AuthProvider.jsx`.
 - **"Changing an uncontrolled input to be controlled" after a hot update** came from Vite swapping in new code while old inputs stayed on screen. A full reload made it go away. Fixed in `client/src/pages/Login.jsx`.
+- **Keep a page's errors apart.** On the album page, `error` means the album didn't load and replaces the whole page. `cartError` only shows a message under **Add to cart**. See `client/src/pages/ProductDetails.jsx`.
+- **Disable a button while what it needs is still loading.** `disabled={adding || (user && !cart)}` stops a click in the moment after login before the cart has loaded, which would crash on `cart.id`. See `client/src/pages/ProductDetails.jsx`.
+- **Use `album.id` from the API, not `id` from `useParams()`,** when sending it back to the API. The URL's `id` is a string. See `client/src/pages/ProductDetails.jsx`.
 
 ## React Router
 - **A colon in a path means "match anything here."** `path=":login"` matched every URL, so every page showed Products. Use a colon only for values that change: `products/:id`.
@@ -82,6 +92,7 @@ Lessons from Part Two of the CD Store project (the React client, and the API cha
 - **`state` passes data to the next page without putting it in the URL.** The login page reads `location.state?.from?.pathname` to send the user back where they started.
 - **`useNavigate()` takes no arguments.** It only gives you `navigate`. The path and options go in the call: `navigate(from, { replace: true })`. Fixed in `client/src/pages/Login.jsx`.
 - **When a page can redirect in two places, both must agree.** Login's "already logged in" `<Navigate>` once went to `/products` while `navigate(from)` went to `/orders`, and whichever ran last won. Fixed in `client/src/pages/Login.jsx`.
+- **To send a logged-out user to login and back,** pass the current page along: `navigate("/login", { state: { from: location } })`. Login already reads `location.state?.from?.pathname`. See `client/src/pages/ProductDetails.jsx`.
 
 ## Sharing state with Context
 - **Context lets any component read a value without passing props** through every level. `createContext(null)` makes it, the provider supplies the value, and `useContext` reads it.
@@ -90,6 +101,14 @@ Lessons from Part Two of the CD Store project (the React client, and the API cha
 - **Keep the context and the provider component in separate files.** The `react-refresh` lint rule warns when a file exports a component and something else.
 - **Start `isLoading` as `true`.** For a moment after a reload, `user` is `null` while `/users/me` is checked. Without `isLoading`, the guard sent logged-in users to the login page on every reload.
 - **The context's `login` also calls `setUser`,** so the header updates straight away. Calling the API's `login` directly (as in the console) updates nothing until a reload.
+- **A provider that uses another provider's hook goes inside it.** `CartProvider` calls `useAuth()`, so it sits inside `<AuthProvider>`. See `client/src/App.jsx`.
+- **An effect with `[user]` in its dependency array runs again on every login and logout,** so the cart loads for whoever is logged in now. See `client/src/context/CartProvider.jsx`.
+- **Don't call `setState` directly in an effect's body.** The effect runs after React has drawn the page, so it would draw everything again straight away. The lint rule `react-hooks/set-state-in-effect` blocks it. Setting state after an `await` is fine. Fixed in `client/src/context/CartProvider.jsx`.
+- **Work out a value instead of storing it when you can.** `itemCount` is calculated from the cart on every render, and `currentCart` is the cart only when `cart.customer_id === user.id`, otherwise `null`. That hides the old cart after logout without any `setCart(null)`. Storing them would give two values that can disagree. Fixed in `client/src/context/CartProvider.jsx`.
+- **The provider's functions use the cart id from state,** so pages only pass the album: `addItemToCart(album.id, 1)`. See `client/src/context/CartProvider.jsx`.
+- **Every cart route returns the whole updated cart,** so each function just puts the result into `setCart`. Nothing needs reloading. See `client/src/context/CartProvider.jsx`.
+- **Let errors from the provider's functions reach the page.** They have no `try/catch`, like `login`, so the page that called them can show the API's message. Only the effect, which nobody waits on, catches and logs. See `client/src/context/CartProvider.jsx`.
+- **`ignore` is only for effects.** It stops a request that finishes after the page has gone from setting state. Functions run from a click don't need it.
 
 ## Forms
 - **A controlled input needs `value` and `onChange` on the input itself.** On the button they did nothing, so every login sent empty strings. Fixed in `client/src/pages/Login.jsx`.
@@ -120,6 +139,7 @@ Lessons from Part Two of the CD Store project (the React client, and the API cha
 - **Use `loading="lazy"` for images below the fold,** such as a grid. Don't use it for the main image at the top of a page.
 - **Headings mark sections,** so don't use one just to make a link bigger. Each page should have one `<h1>`.
 - **Add `role="alert"` to error messages** so screen readers announce them.
+- **Use `role="status"` for success messages** like "Added to your cart". Screen readers announce it without interrupting, and `role="alert"` is kept for errors. See `client/src/pages/ProductDetails.jsx`.
 - **Use `<ol>` when order matters** (a track list), and `<ul>` when it doesn't.
 - **Don't leave users on a dead end.** An error page should link somewhere useful. This is where I put "Back to albums" link.
 - **A label's `htmlFor` must match its input's `id` exactly.** The typos `id="passoword"` and `hmtlFor` both passed lint. To test, click each label: the cursor should jump into its input. Fixed in `client/src/pages/Login.jsx` and `client/src/pages/Register.jsx`.
@@ -148,6 +168,9 @@ Lessons from Part Two of the CD Store project (the React client, and the API cha
 - **To catch a promise's failure in `try/catch`, `await` it.** `return apiFetch(...)` inside `try` hands back the promise straight away, and the later failure happens outside the `try`. Fixed in `client/src/api/auth.js`.
 - **`catch (error)` needs a name for the error,** or there's nothing to read inside the block. Fixed in `client/src/api/auth.js`.
 - **"Nobody is logged in" is `null`, not `401`.** Any non-zero number is truthy, so `if (user)` would treat `401` as a logged-in user. Fixed in `client/src/api/auth.js`.
+- **Body keys must match the API's names exactly.** Parameters can be called `albumId` and `quantity`, but the body must say `{ album_id: albumId, item_quantity: quantity }`, or the API sees missing fields and answers `400`. See `client/src/api/cart.js`.
+- **`POST /cart` is safe to call again and again.** It creates the cart the first time (`201`) and returns the same one after that (`200`), always as `{ id, customer_id }` with no items. Getting the items takes a second call, `getCart(id)`. See `client/src/api/cart.js`.
+- **Pass every argument a function needs, in order.** `addToCart(cartId, albumId, quantity)` takes the cart id first. Calling it with `(albumId, quantity)` sent the album id as the cart id. Fixed in `client/src/context/CartProvider.jsx`.
 
 ## Testing in the browser console
 - **Load your own module in the console:** `const albums = await import('/src/api/albums.js')`. Here the leading `/` is a URL from the site's root.
@@ -155,6 +178,10 @@ Lessons from Part Two of the CD Store project (the React client, and the API cha
 - **Test the failures too.** Checking that `getAlbum(99999)` throws `Album not found` shows the `response.ok` check works.
 - **The browser logs a red line for every failed request,** such as `GET .../users/me 401 (Unauthorized)`, even when the code catches it. Check what the function returned, not whether the red line appears.
 - **Check a request's Payload in the Network tab** to see what was really sent. Empty strings there showed the inputs weren't controlled. Fixed in `client/src/pages/Login.jsx`.
+- **You must be logged in on that tab** to test routes that need a session, such as the cart. Otherwise every call throws a `401`.
+- **`Identifier 'cart' has already been declared`** means a `const` line was run twice. Reload the page, or skip that line.
+- **Chrome may refuse pasted code** until you type `allow pasting` once.
+- **Calling the API from the console doesn't update React.** After `addToCart(...)` in the console, the header count only changes after a reload, because the provider never heard about it.
 
 ## CORS
 - **An origin is protocol + host + port.** `localhost:5173` and `localhost:3000` are different origins, so the browser blocks React from reading the API's responses unless the API allows it.
@@ -203,7 +230,9 @@ Lessons from Part Two of the CD Store project (the React client, and the API cha
 - **`psql -1 -v ON_ERROR_STOP=1 -f file.sql`** runs a file as one transaction and stops at the first error, so a mistake changes nothing.
 - **`IF NOT EXISTS` makes a script safe to re-run.**
 - **Test risky scripts on a throwaway database** (`createdb`, run, check, `dropdb`).
-- **Clauses go in a fixed order:** `SELECT`, `FROM`, `JOIN ... ON`, `WHERE`, `ORDER BY`.
+- **Clauses go in a fixed order:** `SELECT`, `FROM`, `JOIN ... ON`, `WHERE`, `ORDER BY`. A `LEFT JOIN` placed after `WHERE` gave `syntax error at or near "LEFT"`. Fixed in `routes/cart.js`.
+- **A join only makes another table's columns available.** You still have to list them in `SELECT`, renamed with `AS` if they clash: `ab.name AS artist_band_name`. Fixed in `routes/cart.js`.
+- **A shared helper spreads one mistake everywhere.** Every cart route ends with `getCartDetail`, so one broken query failed 8 tests, checkout included.
 - **`LEFT JOIN` keeps rows with no match,** such as an album with no artist. A plain `JOIN` drops them.
 - **When two joined tables share a column name, prefix every column** (`a.name`, `ab.name`). Use `AS` to rename clashing columns, as in `ab.name AS artist_band_name`.
 - **SQL runs inside psql, not in zsh.** `psql -d PhysicalCDStore` opens it, every statement ends with `;`, and `\q` quits. A prompt ending in `-#` means psql is still waiting for the `;`. For a single query: `psql -d PhysicalCDStore -c "SELECT ...;"`.
@@ -332,7 +361,7 @@ CREATE TABLE "customers" (
 - **Header values are strings:** expect `'true'`, not `true`.
 - **Put `.not` before a matcher to check the opposite:** `expect(x).not.toBe(y)`.
 - **`toContain('text')` and `toMatch(/text/)` work on strings,** not on whole objects such as `res.headers`.
-- **Words without quotes are variable names.** `toContain(POST)` fails with `POST is not defined`.
+- **Words without quotes are variable names.** `toContain(POST)` fails with `POST is not defined`, and `toHaveProperty(image_url)` with `image_url is not defined`. Fixed in `tests/cart.test.js`.
 - **Read config in tests from `process.env`** (such as `CLIENT_URL`) instead of typing the value, so the tests still pass when it changes.
 - **A test with no `expect` always passes,** so it proves nothing.
 - **Don't copy setup a test file doesn't need.** Every test file that loads the app still needs `afterAll(() => db.end())`, or Jest won't exit.
