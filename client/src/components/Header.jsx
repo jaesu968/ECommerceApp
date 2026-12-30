@@ -1,9 +1,11 @@
 // Header component
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { useCart } from "../context/CartContext";
 
 const Header = () => {
   const { user, isLoading, logout } = useAuth();
+  const { itemCount } = useCart();
   const navigate = useNavigate();
 
   async function handleLogout(e) {
@@ -41,7 +43,7 @@ const Header = () => {
       <nav aria-label="Account">
         <ul>
           <li>
-            <NavLink to="/cart">Cart (0)</NavLink>
+            <NavLink to="/cart">Cart ({itemCount})</NavLink>
           </li>
           {isLoading ? null : user ? (
             <>
