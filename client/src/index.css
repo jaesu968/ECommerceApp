@@ -109,13 +109,16 @@ nav a.active {
   display: block;
 }
 
+/* Cart page: the item list on the left, the order summary on the right */
 .cart {
   display: grid;
   grid-template-columns: 1fr minmax(260px, 360px);
   gap: 1rem 3rem;
-  align-items: start;
+  align-items: start; /* without this the summary box stretches to the list's height */
 }
 
+/* Every other child of .cart (h1, error, item count, Continue shopping)
+   spans both columns, so only the list and the summary sit side by side */
 .cart > :not(.cart-items, .cart-summary) {
   grid-column: 1 / -1;
 }
@@ -127,13 +130,15 @@ nav a.active {
   border-top: 1px solid var(--border);
 }
 
+/* One column per direct child of the <li>: cover, details, quantity, total.
+   With one column too few, the extra child wraps onto a new row under the cover. */
 .cart-items li {
   display: grid;
   grid-template-columns: 140px 1fr auto 6rem;
   gap: 1.5rem;
   padding: 1.5rem 0;
   border-bottom: 1px solid var(--border);
-  align-items: center; /* so quanbtity and total sit level with the middle of the cover*/
+  align-items: center; /* so quantity and total sit level with the middle of the cover*/
 }
 
 .cart-items img {
@@ -159,7 +164,7 @@ nav a.active {
 .quantity button {
   background: none;
   border: none;
-  font: inherit;
+  font: inherit; /* buttons don't inherit the page font by default */
   cursor: pointer;
   padding: 0.25rem 0.5rem;
 }
@@ -169,6 +174,7 @@ nav a.active {
   cursor: not-allowed;
 }
 
+/* Remove changes the cart, so it stays a <button>, styled to look like a link */
 .remove {
   background: none;
   border: none;
@@ -196,14 +202,18 @@ nav a.active {
   color: white;
   text-align: center;
   padding: 0.75rem;
-  text-decoration: none; /* needed here because main a on line 31 underlines every link in main */
+  text-decoration: none; /* needed here because the main a rule near the top underlines every link in main */
 }
 
+/* prices right-aligned so the digits line up from row to row */
 .line-total {
   text-align: right;
   margin: 0;
 }
 
+/* Keep this last: a media query adds no priority, so an equal selector
+   later in the file would override it. Under 800px the summary drops below
+   the list, and each row's quantity and total wrap under the cover and name. */
 @media (max-width: 800px) {
   .cart {
     grid-template-columns: 1fr;

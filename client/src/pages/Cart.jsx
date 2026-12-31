@@ -5,8 +5,13 @@ import { Link } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 
 const Cart = () => {
-  // get the cart and its functions from context
+  // get the cart and its functions from context (not from props: the router
+  // passes Cart no props, so reading them gave undefined and "loading" forever).
+  // The names must match CartProvider exactly: a misspelled one, like
+  // removeItemInCart, is just undefined, with no error until it's called.
   const { cart, itemCount, updateItemInCart, removeItemFromCart } = useCart();
+  // pendingId: the album_id whose request is running, so only that row's
+  // buttons are disabled. null when nothing is running.
   const [pendingId, setPendingId] = useState(null);
   const [error, setError] = useState(null);
 
@@ -19,6 +24,7 @@ const Cart = () => {
     try {
       await updateItemInCart(albumId, newQuantity);
     } catch (err) {
+      // caught errors show on the page (role="alert" below), not in the console
       setError(err.message);
     } finally {
       // reset pending id to null because we are no longer working with any album
@@ -42,6 +48,8 @@ const Cart = () => {
     }
   }
 
+  // Early returns go below every hook call, so the hooks run in the same order
+  // on every render. Check !cart first: cart.items would crash on null.
   // early return if there is no cart yet
   if (!cart) {
     return <p>Cart is loading...</p>;
@@ -64,7 +72,12 @@ const Cart = () => {
           {itemCount} {itemCount === 1 ? "item" : "items"}
         </p>
         <ul className="cart-items">
+          {/* ( ) not { } after =>: braces start a function body that needs a
+              return, and without one every row was undefined */}
           {cart.items.map((item) => (
+            // The <li> is a 4-column grid (see .cart-items li in index.css):
+            // cover, details, quantity, total. Grid only places direct
+            // children, so quantity and total must stay outside the details div.
             <li key={item.album_id}>
               {item.image_url && (
                 <img src={item.image_url} alt={`Cover of ${item.name}`} />
@@ -90,6 +103,8 @@ const Cart = () => {
                   onClick={() =>
                     handleQuantityChange(item.album_id, item.item_quantity - 1)
                   }
+                  // the API rejects a quantity of 0, so "−" stops at 1 and
+                  // Remove is the only way to take an album out
                   disabled={
                     item.item_quantity === 1 || pendingId === item.album_id
                   }

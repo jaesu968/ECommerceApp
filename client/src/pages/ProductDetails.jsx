@@ -53,20 +53,22 @@ const ProductDetails = () => {
     };
   }, [id]);
 
-  async function handleAddToCart(e) {
+  async function handleAddToCart() {
     // if there is no user logged in
     if (!user) {
       navigate("/login", { state: { from: location } });
       return;
     } else {
       // clear old messages and start
-      e.preventDefault(); // need this to avoid full page submission and reload
+      // Not strictly needed: this is a type="button" outside a form, so a click
+      // never submits or reloads. preventDefault only matters for form submits.
       setAdding(true);
       setCartError(null);
       setCartMessage(null);
 
       // use a try/catch to handle errors with adding an item to cart
       try {
+        // album.id from the API is a number; id from useParams() is a string
         await addItemToCart(album.id, 1);
         setCartMessage("Added to your cart");
       } catch (err) {
@@ -105,6 +107,9 @@ const ProductDetails = () => {
             <button
               type="button"
               onClick={handleAddToCart}
+              // (user && !cart): logged in but the cart hasn't loaded yet, so
+              // there's no cart.id to add to. Logged out stays clickable and
+              // sends you to /login.
               disabled={adding || (user && !cart)}
             >
               {adding ? "Adding..." : "Add to cart"}
