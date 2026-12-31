@@ -85,9 +85,12 @@ const Login = () => {
         <p>OR</p>
         {/* a plain <a>, not Link: Link only moves between this app's routes, and this goes to the API
             and then Google. No code is needed afterwards: when Google sends the user back, the page
-            reloads and AuthProvider finds them with GET /users/me. A Google login always lands on
-            the home page, because `from` is lost during the trip to Google. */}
-        <a href={GOOGLE_LOGIN_URL}>Continue with Google</a>
+            reloads and AuthProvider finds them with GET /users/me. A Google login from is lost during the trip
+            to Google, so it's sent along as ?returnTo= and the API sends the user back there
+            (see rememberReturnTo in routes/auth.js) */}
+        <a href={`${GOOGLE_LOGIN_URL}?returnTo=${encodeURIComponent(from)}`}>
+          Continue with Google
+        </a>
       </div>
     );
   }
