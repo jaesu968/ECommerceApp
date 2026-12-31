@@ -43,6 +43,8 @@ Lessons from Part Two of the CD Store project (the React client, and the API cha
 - **A variable declared inside a function hides one with the same name outside it.** `let user = false` inside the effect hid the real `user` from `useAuth()`, so the effect never saw who was logged in. Fixed in `client/src/context/CartProvider.jsx`.
 - **Variables declared inside a function exist only there.** `ignore` and `load` live inside the `useEffect`, so the cart functions outside it got `'load' is not defined`. Fixed in `client/src/context/CartProvider.jsx`.
 - **An unused import is a lint error too.** `BASE` was copied into `api/cart.js` from `api/auth.js`, which is the only file that needs it. Fixed in `client/src/api/cart.js`.
+- **Destructuring a name the object doesn't have gives `undefined`, with no error.** `const { removeItemInCart } = useCart()` (the real name is `removeItemFromCart`) only failed when Remove was clicked: `removeItemInCart is not a function`. Fixed in `client/src/pages/Cart.jsx`.
+- **Curly braces after `=>` start a function body, which needs a `return`.** `cart.items.map((item) => { <li>...</li> })` returned `undefined` for every item, so the list was empty. Parentheses return the JSX directly: `(item) => ( <li>...</li> )`. Fixed in `client/src/pages/Cart.jsx`.
 
 ## React
 - **A component's name should match its file name,** and the file needs `export default`.
@@ -74,6 +76,13 @@ Lessons from Part Two of the CD Store project (the React client, and the API cha
 - **Keep a page's errors apart.** On the album page, `error` means the album didn't load and replaces the whole page. `cartError` only shows a message under **Add to cart**. See `client/src/pages/ProductDetails.jsx`.
 - **Disable a button while what it needs is still loading.** `disabled={adding || (user && !cart)}` stops a click in the moment after login before the cart has loaded, which would crash on `cart.id`. See `client/src/pages/ProductDetails.jsx`.
 - **Use `album.id` from the API, not `id` from `useParams()`,** when sending it back to the API. The URL's `id` is a string. See `client/src/pages/ProductDetails.jsx`.
+- **Shared state comes from the context's hook, not from props.** `const Cart = ({ cart, itemCount })` read props the router never passes, so `cart` was always `undefined` and the page said "loading" forever. `const { cart, itemCount } = useCart()` fixed it. Fixed in `client/src/pages/Cart.jsx`.
+- **Order early returns so each check is safe.** `if (!cart)` comes before `if (cart.items.length === 0)`, because the second one crashes on `null`. See `client/src/pages/Cart.jsx`.
+- **A ternary outside `{ }` is shown as text.** `itemCount === 1 ? ... : ...` between tags printed the words. Inside braces it runs: `{itemCount === 1 ? "item" : "items"}`. Fixed in `client/src/pages/Cart.jsx`.
+- **A `catch` that only calls `setError` keeps errors out of the console.** The Remove bug showed nothing in the console because the error was caught and shown on the page instead. When something fails quietly, look for the page's error message and check the Network tab, or add `console.error(err)` to the `catch` while debugging. Seen in `client/src/pages/Cart.jsx`.
+- **Pass an arrow function to `onClick` when the handler needs arguments.** `onClick={() => handleRemove(item.album_id)}` runs on click. `onClick={handleRemove(item.album_id)}` would run on every render. See `client/src/pages/Cart.jsx`.
+- **Store which row is busy, not just whether something is.** `pendingId` holds the `album_id` being changed, so only that row's buttons are disabled while its request runs. See `client/src/pages/Cart.jsx`.
+- **Match the buttons to what the API accepts.** `PUT /cart/{id}/items/{albumId}` rejects a quantity of 0, so "−" is disabled at 1, and **Remove** is the only way to delete a line. See `client/src/pages/Cart.jsx`.
 
 ## React Router
 - **A colon in a path means "match anything here."** `path=":login"` matched every URL, so every page showed Products. Use a colon only for values that change: `products/:id`.
@@ -133,6 +142,13 @@ Lessons from Part Two of the CD Store project (the React client, and the API cha
 - **A space in a selector means "inside".** `a :hover` is a hovered element inside a link, while `a:hover` is the hovered link itself.
 - **Each part of a comma-separated selector stands alone,** so each one needs its own prefix: `.grid a:hover h2, .grid a:focus-visible h2`.
 - **Add `:focus-visible` alongside `:hover`,** so keyboard users see the same effect.
+- **Grid places only direct children.** To give the quantity and the line total their own columns, they had to move out of the details `<div>` and become children of the `<li>`. Fixed in `client/src/pages/Cart.jsx`.
+- **Children beyond the last column wrap onto a new row,** starting again in column 1. With four children and `140px 1fr 6rem`, the total landed under the cover. `140px 1fr auto 6rem` gives each child a column. Fixed in `client/src/index.css`.
+- **Span a grid item across every column with `grid-column: 1 / -1`.** On the cart page, `.cart > :not(.cart-items, .cart-summary)` does this, so only the list and the summary sit side by side. See `client/src/index.css`.
+- **`align-items: start` stops grid items stretching** to the height of the tallest one in their row, so the summary box is only as tall as its contents. See `client/src/index.css`.
+- **Put media queries after the rules they change.** A media query adds no priority, so when the selectors match, the rule later in the file wins. The phone layout didn't apply until the `@media` block moved to the end. Fixed in `client/src/index.css`.
+- **The browser silently drops a declaration it can't parse.** `padding: 0.25rem 0.5.rem` gave no padding at all. Fixed in `client/src/index.css`.
+- **Buttons don't inherit the page font.** Add `font: inherit` when restyling one, such as the quantity buttons. See `client/src/index.css`.
 
 ## Accessibility and HTML
 - **Give images an `alt` describing them,** such as `` `Cover of ${album.name}` ``.
@@ -145,6 +161,8 @@ Lessons from Part Two of the CD Store project (the React client, and the API cha
 - **A label's `htmlFor` must match its input's `id` exactly.** The typos `id="passoword"` and `hmtlFor` both passed lint. To test, click each label: the cursor should jump into its input. Fixed in `client/src/pages/Login.jsx` and `client/src/pages/Register.jsx`.
 - **`autoComplete` only accepts keywords from a fixed list** (`name`, `username`, `email`, `current-password`, `new-password`). `"full name"` is ignored. Fixed in `client/src/pages/Register.jsx`.
 - **Use a `<button>` for actions and a link for going to a page.** Logging out sends a `POST`, so it's a button.
+- **An action that looks like a link is still a `<button>`.** **Remove** on the cart page is styled as small underlined text with `.remove`, but it changes the cart, so it stays a button. See `client/src/pages/Cart.jsx`.
+- **Give icon-like buttons an `aria-label`.** "−" and "+" mean nothing read aloud, so each says what it does: `` aria-label={`Decrease quantity of ${item.name}`} ``. See `client/src/pages/Cart.jsx`.
 - **Don't put a link inside a `<button>`.** One clickable element inside another is invalid HTML, and keyboard users get two Tab stops for one action. Style the link to look like a button instead. Fixed in `client/src/pages/Login.jsx`.
 - **A `<ul>` may only contain `<li>` elements directly.** Moving a link into a ternary left it outside its `<li>`. Fixed in `client/src/components/Header.jsx`.
 - **DevTools → Styles crosses out invalid CSS.** The **Computed** tab shows what really applied, such as `border-bottom-style: none`.

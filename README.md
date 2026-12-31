@@ -97,9 +97,10 @@ The React client (**React, React Router, Vite**) is in `client/`. It is in progr
 - **Create an account** (`/register`): full name (stored as `name`, optional), username, email and password, with the password typed twice. A new account is logged in straight away.
 - **Log in** (`/login`): username and password. After logging in, you go back to the page you were trying to visit.
 - **Continue with Google** (on `/login`): signs in with a Google account, creating a customer on the first visit. If sign-in is cancelled, the login page says so. A Google login always lands on the home page, because the page you came from is lost during the trip to Google.
+- **Cart** (`/cart`): each album in your cart with its cover, artist, quantity and line total, plus the subtotal and a link to checkout. **−** and **+** change the quantity (**−** stops at 1), and **Remove** takes an album out. An empty cart links back to the shop.
 - **Header**: shows your name and a **Log Out** button when you're logged in, or a **Log In** link when you're not. **Cart (N)** shows how many CDs are in your cart.
 
-The cart page, checkout and order history are placeholders for now. They need an account: if you're logged out, they send you to the login page. The design mockups are in `docs/mockups/`.
+Checkout and order history are placeholders for now. The cart, checkout and order pages need an account: if you're logged out, they send you to the login page. The design mockups are in `docs/mockups/`.
 
 Requires Node.js 22.13 or later, and the API running. In a second terminal, from the project root:
 1. `cd client`
