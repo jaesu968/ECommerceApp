@@ -79,42 +79,37 @@ const Cart = () => {
                   onClick={() => handleRemove(item.album_id)}
                   disabled={pendingId === item.album_id}
                   aria-label={`Remove ${item.name} from cart`}
+                  className="remove"
                 >
                   Remove
                 </button>
-                <div className="quantity">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      handleQuantityChange(
-                        item.album_id,
-                        item.item_quantity - 1,
-                      )
-                    }
-                    disabled={
-                      item.item_quantity === 1 || pendingId === item.album_id
-                    }
-                    aria-label={`Decrease quantity of ${item.name}`}
-                  >
-                    -
-                  </button>
-                  <span>{item.item_quantity}</span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      handleQuantityChange(
-                        item.album_id,
-                        item.item_quantity + 1,
-                      )
-                    }
-                    disabled={pendingId === item.album_id}
-                    aria-label={`Increase quantity of ${item.name}`}
-                  >
-                    +
-                  </button>
-                </div>
-                <p>Total: ${item.line_total}</p>
               </div>
+              <div className="quantity">
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleQuantityChange(item.album_id, item.item_quantity - 1)
+                  }
+                  disabled={
+                    item.item_quantity === 1 || pendingId === item.album_id
+                  }
+                  aria-label={`Decrease quantity of ${item.name}`}
+                >
+                  -
+                </button>
+                <span>{item.item_quantity}</span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleQuantityChange(item.album_id, item.item_quantity + 1)
+                  }
+                  disabled={pendingId === item.album_id}
+                  aria-label={`Increase quantity of ${item.name}`}
+                >
+                  +
+                </button>
+              </div>
+              <p className="line-total">${item.line_total}</p>
             </li>
           ))}
         </ul>
