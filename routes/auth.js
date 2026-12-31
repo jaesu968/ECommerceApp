@@ -5,6 +5,7 @@ const passport = require('passport'); // import passport for authentication / au
 const bcrypt = require('bcrypt'); // import bcrypt for secure passwords
 // import db to query the database
 const db = require('../db/pool'); // can use the db pool to query the database
+const { safeReturnTo } = require('../config/returnTo');
 
 /**
  * @openapi
@@ -150,14 +151,23 @@ router.post('/logout', (req, res, next) => {
 
 // Google Login
 // Sign-in is a chain of full-page redirects, not a fetch:
-//   client link -> GET /auth/google -> Google's sign-in screen
-//   -> GET /auth/google/callback -> back to the client (CLIENT_URL)
+//   client link  (?returnTo=/page) -> GET /auth/google (saves returnTo) -> Google's sign-in screen
+//   -> GET /auth/google/callback -> back to the client (CLIENT_URL) + returnTo
 // Tested in tests/auth.test.js ('Google login').
 
+// Runs before Passport: remembers where to send the user after login.
+// Only safe, same-site paths are stored (see config/returnTo.js) anything else stores null,
+// which also clears a value left over from an earlier login that was abandoned.
+function rememberReturnTo(req, res, next) {
+    req.session.returnTo = safeReturnTo(req.query.returnTo);
+    next(); // hand over to passport authenticate, which redirects to Google
+}
+
 // Step 1: send the browser to Google.
-// passport.authenticate() returns a middleware, so it is passed straight in as the handler.
+// passport.authenticate() returns a middleware, so it is passed straight in as the second handler, after rememberReturnTo
 // 'email' is needed, or profile.emails is missing and findOrCreateGoogleUser throws.
 router.get('/auth/google',
+    rememberReturnTo,
     passport.authenticate('google', { scope: ['profile', 'email']}));
 
 // Step 2: Google sends the browser back here.
@@ -169,8 +179,15 @@ router.get('/auth/google',
 // called as (err, user, info), and the request never gets a response.
 router.get('/auth/google/callback',
     passport.authenticate('google', { failureRedirect:
-        `${process.env.CLIENT_URL}/login?error=google`
-    }), (req,res) => res.redirect(process.env.CLIENT_URL));
+        `${process.env.CLIENT_URL}/login?error=google`,
+        // Passport replaces the session at login; this keeps returnTo in the new one
+        keepSessionInfo: true
+    }),
+    (req,res) => {
+        const returnTo = req.session.returnTo || ''; // null or missing -> home page
+        delete req.session.returnTo; // use it once only
+        res.redirect(process.env.CLIENT_URL + returnTo);
+    });
 
 
 
