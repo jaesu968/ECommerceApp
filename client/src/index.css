@@ -108,3 +108,117 @@ nav a.active {
   object-fit: cover;
   display: block;
 }
+
+/* Cart page: the item list on the left, the order summary on the right */
+.cart {
+  display: grid;
+  grid-template-columns: 1fr minmax(260px, 360px);
+  gap: 1rem 3rem;
+  align-items: start; /* without this the summary box stretches to the list's height */
+}
+
+/* Every other child of .cart (h1, error, item count, Continue shopping)
+   spans both columns, so only the list and the summary sit side by side */
+.cart > :not(.cart-items, .cart-summary) {
+  grid-column: 1 / -1;
+}
+
+.cart-items {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  border-top: 1px solid var(--border);
+}
+
+/* One column per direct child of the <li>: cover, details, quantity, total.
+   With one column too few, the extra child wraps onto a new row under the cover. */
+.cart-items li {
+  display: grid;
+  grid-template-columns: 140px 1fr auto 6rem;
+  gap: 1.5rem;
+  padding: 1.5rem 0;
+  border-bottom: 1px solid var(--border);
+  align-items: center; /* so quantity and total sit level with the middle of the cover*/
+}
+
+.cart-items img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  display: block;
+}
+
+.cart-items h2 {
+  font-size: 1.1rem;
+  margin: 0;
+}
+
+.quantity {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  border: 1px solid var(--border);
+  padding: 0.25rem 0.5rem;
+}
+
+.quantity button {
+  background: none;
+  border: none;
+  font: inherit; /* buttons don't inherit the page font by default */
+  cursor: pointer;
+  padding: 0.25rem 0.5rem;
+}
+
+.quantity button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Remove changes the cart, so it stays a <button>, styled to look like a link */
+.remove {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--muted);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.cart-summary {
+  background: var(--light);
+  border: 1px solid var(--border);
+  padding: 1.5rem;
+}
+
+.cart-summary h2 {
+  margin-top: 0; /* set this otherwise the default top margin leaves a gap inside the box*/
+}
+
+.cart-summary a {
+  display: block;
+  background: var(--text);
+  color: white;
+  text-align: center;
+  padding: 0.75rem;
+  text-decoration: none; /* needed here because the main a rule near the top underlines every link in main */
+}
+
+/* prices right-aligned so the digits line up from row to row */
+.line-total {
+  text-align: right;
+  margin: 0;
+}
+
+/* Keep this last: a media query adds no priority, so an equal selector
+   later in the file would override it. Under 800px the summary drops below
+   the list, and each row's quantity and total wrap under the cover and name. */
+@media (max-width: 800px) {
+  .cart {
+    grid-template-columns: 1fr;
+  }
+  .cart-items li {
+    grid-template-columns: 100px 1fr;
+  }
+}

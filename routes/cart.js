@@ -40,12 +40,17 @@ function isPositiveInteger(value) {
 
 // grab cart details
 async function getCartDetail(cart){
-    // get items in cart
+    // get items in cart.
+    // Clause order is fixed: SELECT, FROM, JOIN ... ON, WHERE, ORDER BY.
+    // LEFT JOIN keeps an album that has no artist (artist_band_name is then null);
+    // a plain JOIN would drop it from the cart. Joined columns still have to be
+    // listed in SELECT, renamed with AS where names clash (ab.name vs a.name).
     const items = await db.query(
-        `SELECT ci.album_id, a.name, a.price, ci.item_quantity,
+        `SELECT ab.name AS artist_band_name, ci.album_id, a.name, a.price, a.image_url, ci.item_quantity,
         (a.price * ci.item_quantity)::numeric(10,2) AS line_total
         FROM cart_items ci
         JOIN albums a ON a.id = ci.album_id
+        LEFT JOIN artist_band ab ON a.artist_band_id = ab.id
         WHERE ci.cart_id = $1
         ORDER BY a.name`,
         [cart.id]

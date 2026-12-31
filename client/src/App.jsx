@@ -16,6 +16,7 @@ import Orders from "./pages/Orders";
 import OrderDetails from "./pages/OrderDetails";
 import NotFound from "./pages/NotFound";
 import AuthProvider from "./context/AuthProvider";
+import CartProvider from "./context/CartProvider";
 import RequireAuth from "./components/RequireAuth";
 
 const appRouter = createBrowserRouter(
@@ -40,7 +41,9 @@ const appRouter = createBrowserRouter(
 function App() {
   return (
     <AuthProvider>
-      <RouterProvider router={appRouter} />
+      <CartProvider>
+        <RouterProvider router={appRouter} />
+      </CartProvider>
     </AuthProvider>
   );
 }
