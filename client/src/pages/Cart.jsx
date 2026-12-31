@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 
 const Cart = () => {
-  // get cart and itemCount from context
+  // get the cart and its functions from context
   const { cart, itemCount, updateItemInCart, removeItemFromCart } = useCart();
   const [pendingId, setPendingId] = useState(null);
   const [error, setError] = useState(null);
@@ -26,15 +26,15 @@ const Cart = () => {
     }
   }
 
-  async function handleRemove(albumId){
+  async function handleRemove(albumId) {
     // set error to null as there are no errors yet
     setError(null);
     // set Pending id to the album id we are working with
     setPendingId(albumId);
     // use a try/catch/finally to handle errors from removing items in cart
-    try{
+    try {
       await removeItemFromCart(albumId);
-    } catch (err){
+    } catch (err) {
       setError(err.message);
     } finally {
       // reset pending id to null because we are no longer working with any album

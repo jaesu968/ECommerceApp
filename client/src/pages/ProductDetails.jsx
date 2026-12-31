@@ -55,21 +55,21 @@ const ProductDetails = () => {
 
   async function handleAddToCart(e) {
     // if there is no user logged in
-    if(!user){
-      navigate("/login", { state: { from: location }})
-      return
+    if (!user) {
+      navigate("/login", { state: { from: location } });
+      return;
     } else {
       // clear old messages and start
       e.preventDefault(); // need this to avoid full page submission and reload
       setAdding(true);
-      setCartError(null)
+      setCartError(null);
       setCartMessage(null);
 
       // use a try/catch to handle errors with adding an item to cart
-      try{
+      try {
         await addItemToCart(album.id, 1);
         setCartMessage("Added to your cart");
-      } catch (err){
+      } catch (err) {
         setCartError(err.message);
       } finally {
         setAdding(false); // no longer adding an item
@@ -102,7 +102,11 @@ const ProductDetails = () => {
             <p>Artist/Band: {album.artist_band_name}</p>
             <h1>Album: {album.name}</h1>
             <p>Price: ${album.price}</p>
-            <button type="button" onClick={handleAddToCart} disabled={adding || (user && !cart)}>
+            <button
+              type="button"
+              onClick={handleAddToCart}
+              disabled={adding || (user && !cart)}
+            >
               {adding ? "Adding..." : "Add to cart"}
             </button>
             {cartMessage && (

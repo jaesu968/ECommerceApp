@@ -22,7 +22,7 @@ const CartProvider = ({ children }) => {
     let ignore = false;
 
     // if there is no one logged in: there is no cart to load
-    if(!user) return;
+    if (!user) return;
 
     async function load() {
       // use try/catch to catch errors from getMyCart and getCart and apiFetch
@@ -45,8 +45,8 @@ const CartProvider = ({ children }) => {
   // only show the cart if it belongs to whoever is logged in now.
   // After logout (no user), or while a different user's cart is still loading,
   // this is null, so the old cart never shows.
-  const currentCart = cart && user && cart.customer_id === user.id ? cart : null;
-
+  const currentCart =
+    cart && user && cart.customer_id === user.id ? cart : null;
 
   async function addItemToCart(albumId, quantity) {
     const updated = await addToCart(currentCart.id, albumId, quantity);
