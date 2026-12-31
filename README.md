@@ -79,7 +79,7 @@ Interactive docs are at `http://localhost:3000/api-docs`.
 
 ## Endpoints
 - Auth: `POST /register`, `POST /login` and `POST /logout`. Registering also logs the new user in.
-- Google sign-in: `GET /auth/google` sends the browser to Google. Google sends it back to `GET /auth/google/callback`, which logs the user in and redirects to `CLIENT_URL`, or to `CLIENT_URL/login?error=google` if sign-in was cancelled or failed. Open these in the browser, not from the docs page or `fetch`.
+- Google sign-in: `GET /auth/google` sends the browser to Google. Google sends it back to `GET /auth/google/callback`, which logs the user in and redirects to `CLIENT_URL`, or to `CLIENT_URL/login?error=google` if sign-in was cancelled or failed. `GET /auth/google?returnTo=/products/3` sends the user back to that page instead. Only paths on the client are accepted; anything else, such as `//other-site.com`, is ignored and the user lands on the home page. Open these in the browser, not from the docs page or `fetch`.
 - Auth fields: `name` is optional, up to 100 characters. All three user routes (`/register`, `/login`, `GET /users/me`) return the same fields: `id`, `name`, `username`, `email_address` and `address`.
 - Users: `GET /users/me`, `GET / PUT / DELETE /users/{id}`
 - Albums: `GET / POST /albums`, `GET / PUT / DELETE /albums/{id}`. Both `GET` routes return each album's description, cover image path and artist name, and `GET /albums/{id}` also returns its songs.
@@ -96,7 +96,7 @@ The React client (**React, React Router, Vite**) is in `client/`. It is in progr
 - **Album details** (`/products/:id`): one album's cover, details and track list, with an **Add to cart** button. Logged out, it sends you to log in and then back to the album.
 - **Create an account** (`/register`): full name (stored as `name`, optional), username, email and password, with the password typed twice. A new account is logged in straight away.
 - **Log in** (`/login`): username and password. After logging in, you go back to the page you were trying to visit.
-- **Continue with Google** (on `/login`): signs in with a Google account, creating a customer on the first visit. If sign-in is cancelled, the login page says so. A Google login always lands on the home page, because the page you came from is lost during the trip to Google.
+- **Continue with Google** (on `/login`): signs in with a Google account, creating a customer on the first visit. If sign-in is cancelled, the login page says so. Like password login, it takes you back to the page you were trying to visit, such as the album you clicked **Add to cart** on.
 - **Cart** (`/cart`): each album in your cart with its cover, artist, quantity and line total, plus the subtotal and a link to checkout. **−** and **+** change the quantity (**−** stops at 1), and **Remove** takes an album out. An empty cart links back to the shop.
 - **Header**: shows your name and a **Log Out** button when you're logged in, or a **Log In** link when you're not. **Cart (N)** shows how many CDs are in your cart.
 
