@@ -88,7 +88,9 @@ const Login = () => {
             reloads and AuthProvider finds them with GET /users/me. A Google login from is lost during the trip
             to Google, so it's sent along as ?returnTo= and the API sends the user back there
             (see rememberReturnTo in routes/auth.js) */}
-        <a href={`${GOOGLE_LOGIN_URL}?returnTo=${encodeURIComponent(from)}`}>Continue with Google</a>
+        <a href={`${GOOGLE_LOGIN_URL}?returnTo=${encodeURIComponent(from)}`}>
+          Continue with Google
+        </a>
       </div>
     );
   }
